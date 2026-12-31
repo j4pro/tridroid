@@ -1,0 +1,8 @@
+.task
+.wails
+bin
+frontend/dist
+frontend/node_modules
+build/libusb
+.superpowers
+.DS_Store
