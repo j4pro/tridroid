@@ -207,3 +207,29 @@ func TestScan_Totals(t *testing.T) {
 	}
 	t.Fatal("scan did not finish")
 }
+
+// A preview must not hold the phone in one huge transaction: it reads in chunks so listings,
+// thumbnails and transfers can run in between.
+func TestFilesService_PreviewFetchReadsInChunks(t *testing.T) {
+	c, d, _ := newCore(t)
+	data := make([]byte, 3*previewChunk+123)
+	for i := range data {
+		data[i] = byte(i)
+	}
+	d.AddFile(sid, "/DCIM/clip.mp4", data)
+	f := NewFilesService(c)
+	local, err := f.fetchTemp("SER", sid, "/DCIM/clip.mp4")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(local)
+	if len(got) != len(data) || got[len(got)-1] != data[len(data)-1] {
+		t.Fatal("preview copy differs")
+	}
+	if n := d.OpCount(uint16(mtp.OpGetObject)); n != 0 {
+		t.Fatalf("used %d whole-object reads", n)
+	}
+	if n := d.OpCount(uint16(mtp.OpGetPartialObject64)); n < 4 {
+		t.Fatalf("partial reads = %d, want >= 4", n)
+	}
+}

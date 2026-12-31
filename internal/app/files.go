@@ -1,9 +1,13 @@
 package app
 
 import (
+	"errors"
+	"io"
+
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
+	"github.com/tridroid/tridroid/internal/mtp"
 	"os"
 	"os/exec"
 	"path"
@@ -166,6 +170,28 @@ func (f *FilesService) Open(dev string, storage uint32, p string) error {
 	return exec.Command("/usr/bin/open", local).Start()
 }
 
+// previewChunk is the largest single read for previews and Open; between chunks the session is free
+// for listings, thumbnails and transfers.
+const previewChunk = 8 << 20
+
+func readChunked(ctx context.Context, s *mtp.Session, h uint32, size int64, w io.Writer) error {
+	if !s.Supports(mtp.OpGetPartialObject64) {
+		_, err := s.ReadAll(ctx, h, w)
+		return err
+	}
+	for off := int64(0); off < size; {
+		n, err := s.ReadPartial(ctx, h, uint64(off), uint32(min(previewChunk, size-off)), w)
+		off += n
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return errors.New("the phone returned no data")
+		}
+	}
+	return nil
+}
+
 func (f *FilesService) fetchTemp(dev string, storage uint32, p string) (string, error) {
 	fs, err := f.c.fs(dev)
 	if err != nil {
@@ -190,7 +216,7 @@ func (f *FilesService) fetchTemp(dev string, storage uint32, p string) (string, 
 	if err != nil {
 		return "", err
 	}
-	_, err = fs.Session().ReadAll(ctx, e.Handle, out)
+	err = readChunked(ctx, fs.Session(), e.Handle, e.Size, out)
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}

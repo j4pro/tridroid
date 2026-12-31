@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 )
 
 // bufSize is the size of one bulk transfer. Large transfers keep the USB pipe busy.
@@ -22,11 +23,36 @@ type Session struct {
 	ops    map[OpCode]bool
 	buf    []byte
 	broken bool
+
+	ioTimeout time.Duration // per USB read/write; a phone silent for this long is treated as gone
+}
+
+// DefaultIOTimeout bounds every USB read and write. Phones answer within seconds even for big
+// deletes; anything longer means the MTP service is wedged.
+const DefaultIOTimeout = 2 * time.Minute
+
+// SetIOTimeout changes the per-read/write timeout.
+func (s *Session) SetIOTimeout(d time.Duration) {
+	s.mu.Lock()
+	s.ioTimeout = d
+	s.mu.Unlock()
+}
+
+func (s *Session) write(ctx context.Context, p []byte) error {
+	ctx, cancel := context.WithTimeout(ctx, s.ioTimeout)
+	defer cancel()
+	return s.t.Write(ctx, p)
+}
+
+func (s *Session) read(ctx context.Context, p []byte) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.ioTimeout)
+	defer cancel()
+	return s.t.Read(ctx, p)
 }
 
 // OpenSession reads the device info and opens session 1.
 func OpenSession(ctx context.Context, t Transport) (*Session, error) {
-	s := &Session{t: t, buf: make([]byte, bufSize), ops: map[OpCode]bool{}}
+	s := &Session{t: t, buf: make([]byte, bufSize), ops: map[OpCode]bool{}, ioTimeout: DefaultIOTimeout}
 	var di bytes.Buffer
 	if _, err := s.transact(ctx, OpGetDeviceInfo, nil, nil, 0, &di); err != nil {
 		return nil, err
@@ -58,6 +84,7 @@ func (s *Session) Supports(op OpCode) bool { return s.ops[op] }
 
 // Close closes the MTP session and the transport.
 func (s *Session) Close() error {
+	s.SetIOTimeout(3 * time.Second) // don't let a dead phone hold up disconnect or quit
 	_, _ = s.transact(context.Background(), OpCloseSession, nil, nil, 0, nil)
 	return s.t.Close()
 }
@@ -82,7 +109,7 @@ func (s *Session) transact(ctx context.Context, op OpCode, params []uint32, out 
 	// A started transaction is always driven to completion (we never cancel mid-way) so the
 	// device and host stay in sync; only transport failures abort it.
 	bg := context.WithoutCancel(ctx)
-	if err := s.t.Write(bg, EncodeCommand(uint16(op), tx, params...)); err != nil {
+	if err := s.write(bg, EncodeCommand(uint16(op), tx, params...)); err != nil {
 		return nil, s.fail(err)
 	}
 	var dataErr error
@@ -94,7 +121,7 @@ func (s *Session) transact(ctx context.Context, op OpCode, params []uint32, out 
 		}
 	}
 	for {
-		n, err := s.t.Read(bg, s.buf)
+		n, err := s.read(bg, s.buf)
 		if err != nil {
 			return nil, s.fail(err)
 		}
@@ -105,6 +132,9 @@ func (s *Session) transact(ctx context.Context, op OpCode, params []uint32, out 
 		if err != nil {
 			s.broken = true
 			return nil, fmt.Errorf("%w: %v", ErrDisconnected, err)
+		}
+		if h.TxID != tx {
+			continue // leftover from an earlier, abandoned transaction
 		}
 		switch h.Type {
 		case ContainerData:
@@ -152,7 +182,7 @@ func (s *Session) sendData(ctx context.Context, op OpCode, tx uint32, r io.Reade
 		first = n
 	}
 	fill(s.buf[HeaderSize : HeaderSize+first])
-	if err := s.t.Write(ctx, s.buf[:HeaderSize+first]); err != nil {
+	if err := s.write(ctx, s.buf[:HeaderSize+first]); err != nil {
 		return dataErr, err
 	}
 	total := HeaderSize + first
@@ -162,14 +192,14 @@ func (s *Session) sendData(ctx context.Context, op OpCode, tx uint32, r io.Reade
 			c = rem
 		}
 		fill(s.buf[:c])
-		if err := s.t.Write(ctx, s.buf[:c]); err != nil {
+		if err := s.write(ctx, s.buf[:c]); err != nil {
 			return dataErr, err
 		}
 		rem -= c
 		total += c
 	}
 	if total%int64(s.t.PacketSize()) == 0 {
-		if err := s.t.Write(ctx, nil); err != nil {
+		if err := s.write(ctx, nil); err != nil {
 			return dataErr, err
 		}
 	}
@@ -189,7 +219,7 @@ func (s *Session) recvData(ctx context.Context, h Header, n int, w io.Writer) (w
 	if h.Length == 0xFFFFFFFF {
 		// Unknown length: the phase ends with a short transfer.
 		for last == len(s.buf) {
-			m, err := s.t.Read(ctx, s.buf)
+			m, err := s.read(ctx, s.buf)
 			if err != nil {
 				return werr, err
 			}
@@ -201,7 +231,7 @@ func (s *Session) recvData(ctx context.Context, h Header, n int, w io.Writer) (w
 	total := int64(h.Length)
 	got := int64(n)
 	for got < total {
-		m, err := s.t.Read(ctx, s.buf)
+		m, err := s.read(ctx, s.buf)
 		if err != nil {
 			return werr, err
 		}
@@ -213,7 +243,7 @@ func (s *Session) recvData(ctx context.Context, h Header, n int, w io.Writer) (w
 		last = m
 	}
 	if last == len(s.buf) && total%int64(s.t.PacketSize()) == 0 {
-		if _, err := s.t.Read(ctx, s.buf); err != nil { // zero-length packet
+		if _, err := s.read(ctx, s.buf); err != nil { // zero-length packet
 			return werr, err
 		}
 	}

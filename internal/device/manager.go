@@ -114,13 +114,17 @@ func (m *Manager) Stop() {
 		<-m.done
 	}
 	m.mu.Lock()
+	var open []*mtp.Session
 	for k, c := range m.conns {
 		if c.sess != nil {
-			_ = c.sess.Close()
+			open = append(open, c.sess)
 		}
 		delete(m.conns, k)
 	}
 	m.mu.Unlock()
+	for _, s := range open { // closing talks to the phone; never do it while holding m.mu
+		_ = s.Close()
+	}
 }
 
 // Poll runs one scan/update cycle.
@@ -248,12 +252,13 @@ func (m *Manager) set(c *conn, d Device, s *mtp.Session, fs *phonefs.FS) {
 
 func (m *Manager) drop(c *conn) {
 	m.mu.Lock()
-	if c.sess != nil {
-		_ = c.sess.Close()
-	}
+	sess := c.sess
 	c.sess, c.fs = nil, nil
 	c.dev.State, c.dev.Storages, c.dev.Message = StateConnecting, nil, ""
 	m.mu.Unlock()
+	if sess != nil {
+		_ = sess.Close()
+	}
 }
 
 // ReportError lets callers report a failed operation; a disconnected session is dropped so the next
