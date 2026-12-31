@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -216,9 +217,10 @@ func TestFilesService_PreviewFetchReadsInChunks(t *testing.T) {
 	for i := range data {
 		data[i] = byte(i)
 	}
-	d.AddFile(sid, "/DCIM/clip.mp4", data)
+	name := fmt.Sprintf("/DCIM/clip-%d.mp4", time.Now().UnixNano()) // previews are cached in the temp dir
+	d.AddFile(sid, name, data)
 	f := NewFilesService(c)
-	local, err := f.fetchTemp("SER", sid, "/DCIM/clip.mp4")
+	local, err := f.fetchTemp("SER", sid, name)
 	if err != nil {
 		t.Fatal(err)
 	}

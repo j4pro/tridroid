@@ -35,6 +35,9 @@ type Options struct {
 	PacketSize       int // default 512
 	// PropListIncludesSelf mimics phones whose depth-1 GetObjectPropList reply also lists the folder itself.
 	PropListIncludesSelf bool
+	// PropListAllUnsupported mimics phones that reject the all-properties form (0xFFFFFFFF) with
+	// 0xA801 but answer one property at a time.
+	PropListAllUnsupported bool
 }
 
 type object struct {
@@ -656,7 +659,12 @@ func (d *Device) execute(cmd *command, payload []byte) {
 		d.respond(cmd, mtp.RespOK)
 	case mtp.OpGetObjectPropList:
 		h := param(p, 0)
+		prop := param(p, 2)
 		depth := param(p, 4)
+		if prop == mtp.AllProps && d.opts.PropListAllUnsupported {
+			d.respond(cmd, 0xA801)
+			return
+		}
 		var objs []*object
 		switch {
 		case depth == 0:
@@ -686,6 +694,15 @@ func (d *Device) execute(cmd *command, payload []byte) {
 				mtp.PropListEntry{Handle: o.handle, Prop: mtp.PropDateModified, DataType: mtp.TypeString, Value: mtp.FormatDate(o.modified)},
 				mtp.PropListEntry{Handle: o.handle, Prop: mtp.PropParentObject, DataType: mtp.TypeUint32, Value: o.parent},
 			)
+		}
+		if prop != mtp.AllProps {
+			kept := entries[:0]
+			for _, e := range entries {
+				if uint32(e.Prop) == prop {
+					kept = append(kept, e)
+				}
+			}
+			entries = kept
 		}
 		d.data(cmd, mtp.EncodePropList(entries))
 		d.respond(cmd, mtp.RespOK)

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/tridroid/tridroid/internal/mtp"
@@ -53,6 +54,32 @@ type FS struct {
 	s     *mtp.Session
 	mu    sync.Mutex
 	cache map[dirKey][]Entry
+
+	perProp atomic.Bool // the phone rejects all-properties prop lists; ask one property at a time
+}
+
+// listedProps are fetched one at a time when a phone refuses the all-properties form.
+var listedProps = []mtp.PropCode{mtp.PropObjectFileName, mtp.PropObjectFormat, mtp.PropObjectSize,
+	mtp.PropDateModified, mtp.PropStorageID, mtp.PropParentObject}
+
+func (f *FS) propList(ctx context.Context, parent uint32) ([]mtp.PropListEntry, error) {
+	if !f.perProp.Load() {
+		props, err := f.s.PropList(ctx, parent)
+		var re *mtp.ResponseError
+		if !errors.As(err, &re) {
+			return props, err
+		}
+		f.perProp.Store(true)
+	}
+	var all []mtp.PropListEntry
+	for _, p := range listedProps {
+		es, err := f.s.PropListOf(ctx, parent, p)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, es...)
+	}
+	return all, nil
 }
 
 // New wraps a session.
@@ -182,7 +209,7 @@ func (f *FS) children(ctx context.Context, storage, parent uint32, dir string) (
 }
 
 func (f *FS) childrenPropList(ctx context.Context, storage, parent uint32, dir string) ([]Entry, error) {
-	props, err := f.s.PropList(ctx, parent)
+	props, err := f.propList(ctx, parent)
 	if err != nil {
 		return nil, err
 	}

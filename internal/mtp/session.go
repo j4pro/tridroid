@@ -324,6 +324,15 @@ func (s *Session) PropList(ctx context.Context, parent uint32) ([]PropListEntry,
 	return ParsePropList(b)
 }
 
+// PropListOf lists one property of every child of parent (depth 1).
+func (s *Session) PropListOf(ctx context.Context, parent uint32, prop PropCode) ([]PropListEntry, error) {
+	b, err := s.dataIn(ctx, OpGetObjectPropList, parent, 0, uint32(prop), 0, 1)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePropList(b)
+}
+
 // ReadPartial streams up to n bytes of object h starting at off into w.
 func (s *Session) ReadPartial(ctx context.Context, h uint32, off uint64, n uint32, w io.Writer) (int64, error) {
 	cw := &countWriter{w: w}

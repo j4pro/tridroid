@@ -20,3 +20,6 @@ USB 2.0 tops out around 40 MB/s in practice, so these runs are at the bus limit.
 
 - **OPPO CPH2701:** a depth-1 `GetObjectPropList` reply includes the folder itself as well as its
   children. phonefs drops it (see `TestList_IgnoresFolderEchoedInItsOwnPropList`).
+- **OPPO CPH2701:** in photo folders, the all-properties form of `GetObjectPropList` fails with
+  0xA801, but single-property requests work. phonefs then asks one property at a time: 6 round
+  trips per folder instead of one per file (see `TestList_FallsBackToPerPropertyPropLists`).

@@ -146,8 +146,10 @@ func ls(s *mtp.Session, dir string) {
 	fs := phonefs.New(s)
 	d, err := fs.Stat(ctx, ids[0], dir)
 	check(err)
+	t0 := time.Now()
 	es, err := fs.List(ctx, ids[0], dir)
 	check(err)
+	took := time.Since(t0)
 	for _, e := range es {
 		kind := "file"
 		if e.IsDir {
@@ -155,15 +157,18 @@ func ls(s *mtp.Session, dir string) {
 		}
 		fmt.Printf("%s  %12d  %s  %s\n", kind, e.Size, e.Modified.Format("2006-01-02 15:04"), e.Name)
 	}
-	fmt.Printf("%d entries via phonefs\n", len(es))
+	fmt.Printf("%d entries via phonefs in %v\n", len(es), took.Round(time.Millisecond))
 	if d.Handle != mtp.ParentRoot && s.Supports(mtp.OpGetObjectPropList) {
 		props, err := s.PropList(ctx, d.Handle)
-		check(err)
-		raw := map[uint32]bool{}
-		for _, p := range props {
-			raw[p.Handle] = true
+		if err != nil {
+			fmt.Printf("raw all-properties prop list refused: %v (phonefs asks per property)\n", err)
+		} else {
+			raw := map[uint32]bool{}
+			for _, p := range props {
+				raw[p.Handle] = true
+			}
+			fmt.Printf("raw prop list: %d objects, includes the folder itself: %v\n", len(raw), raw[d.Handle])
 		}
-		fmt.Printf("raw prop list: %d objects, includes the folder itself: %v\n", len(raw), raw[d.Handle])
 	}
 	hs, err := s.ObjectHandles(ctx, ids[0], d.Handle)
 	check(err)

@@ -248,3 +248,26 @@ func TestList_IgnoresFolderEchoedInItsOwnPropList(t *testing.T) {
 		t.Fatalf("walk counted %d files, want 1", files)
 	}
 }
+
+// Some phones (seen on an OPPO CPH2701, in folders of photos) refuse the all-properties prop list.
+// Listing must still be one round trip per property, not one per file.
+func TestList_FallsBackToPerPropertyPropLists(t *testing.T) {
+	f, d := setup(t, mtptest.Options{SupportsPropList: true, PropListAllUnsupported: true})
+	for i := 0; i < 40; i++ {
+		d.AddFile(sid, fmt.Sprintf("/DCIM/Camera/IMG_%02d.jpg", i), []byte("jpg"))
+	}
+	if _, err := f.Stat(ctx, sid, "/DCIM/Camera"); err != nil { // resolving the path lists the root by handles
+		t.Fatal(err)
+	}
+	before := d.OpCount(uint16(mtp.OpGetObjectInfo))
+	es, err := f.List(ctx, sid, "/DCIM/Camera")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(es) != 40 || es[0].Name != "IMG_00.jpg" || es[0].Size != 3 || es[0].Category != CatImage {
+		t.Fatalf("got %d entries, first %+v", len(es), es[0])
+	}
+	if n := d.OpCount(uint16(mtp.OpGetObjectInfo)) - before; n > 0 {
+		t.Fatalf("listing used %d per-file GetObjectInfo calls", n)
+	}
+}
