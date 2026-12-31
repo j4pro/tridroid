@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="lime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CBF77F"/><stop offset="1" stop-color="#9EDB3F"/></linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A699FA"/><stop offset="1" stop-color="#7563F0"/></linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBBE4E"/><stop offset="1" stop-color="#EE9312"/></linearGradient>
+  </defs>
+    <rect x="387" y="530" width="250" height="250" rx="66" fill="url(#amber)"/>
+</svg>
