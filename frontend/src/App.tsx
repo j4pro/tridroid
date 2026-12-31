@@ -3,6 +3,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/home.css";
+import "./styles/browser.css";
 import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import Overlays from "./components/Overlays";
@@ -17,12 +18,7 @@ import { activeDevice, readyDevice } from "./stores/devices";
 import { wire } from "./lib/wire";
 
 export default function App() {
-  onMount(() => {
-    wire();
-    // The webview must not navigate to dropped files; Wails handles drops natively.
-    window.addEventListener("dragover", (e) => e.preventDefault());
-    window.addEventListener("drop", (e) => e.preventDefault());
-  });
+  onMount(() => wire());
   const needsPhone = () => (view() === "home" || view() === "browse") && !readyDevice();
   const panel = () => view() !== "settings";
 
