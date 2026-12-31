@@ -74,14 +74,19 @@
 .hgroup-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .hgroup-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .hgroup-text strong { font-size: 13.5px; }
-.hfiles { list-style: none; margin: 0; padding: 0 6px 6px; border-top: 1px solid var(--line); }
-.hfiles li { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 8px; min-height: 34px; }
+.hfiles { list-style: none; margin: 0; padding: 4px 8px 8px; border-top: 1px solid var(--line); }
+.hfiles li { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 10px; border-radius: 10px; }
+/* Divider between files (not after the last), starting after the icon so the group reads as one list. */
+.hfiles li:not(:last-child)::after { content: ""; position: absolute; left: 46px; right: 10px; bottom: 0; border-bottom: 1px solid var(--line); }
 .hfiles li:hover { background: var(--surface-2); }
+.hfiles li:hover::after, .hfiles li:has(+ li:hover)::after { border-color: transparent; }
 .hfiles li.dim .hf-name { color: var(--muted); }
-.hfiles .entry-icon { width: 22px; height: 22px; border-radius: 6px; }
-.hf-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 520; }
+.hfiles .entry-icon { width: 24px; height: 24px; border-radius: 7px; flex: none; }
+.hf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hf-name { font-size: 13px; font-weight: 550; }
+.hf-dir { font-size: 11.5px; }
 .hf-status { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hfiles .icon-btn { width: 26px; height: 26px; opacity: 0; }
+.hfiles .icon-btn { width: 28px; height: 28px; opacity: 0; flex: none; }
 .hfiles li:hover .icon-btn, .hfiles .icon-btn:focus-visible { opacity: 1; }
 .cat-title { display: inline-flex; align-items: center; gap: 6px; }
 .cat-title .icon-btn { margin-left: -6px; }

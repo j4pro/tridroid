@@ -64,7 +64,10 @@ function Group(props: { job: Snapshot }) {
             {(f) => (
               <li data-testid="history-file" classList={{ dim: f.skipped || f.state !== "completed" }}>
                 <EntryIcon entry={{ name: f.name, isDir: false, category: categoryOf(f.name) } as never} size={14} />
-                <span class="hf-name ellipsis" title={f.path}>{f.name}</span>
+                <div class="hf-text">
+                  <span class="hf-name ellipsis" title={f.path}>{f.name}</span>
+                  <span class="hf-dir faint ellipsis">{dirOf(f.path)}</span>
+                </div>
                 <span class="muted small hf-status">
                   {f.state !== "completed" && !f.skipped ? <CircleAlert size={12} /> : null}
                   {status(f)}

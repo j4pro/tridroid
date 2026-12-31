@@ -32,6 +32,8 @@ describe("HistoryList", () => {
       .toEqual(["a.mp3", "b.mp3", "c.mp3", "IMG_1.jpg"]);
     expect(screen.getByText("Already there — skipped")).toBeInTheDocument();
     expect(screen.getByText("old.zip")).toBeInTheDocument(); // older entries without a file list still show
+    expect(screen.getAllByText("/Music")).toHaveLength(3); // each file shows the folder it went to
+    expect(screen.getByText("/Users/me/Downloads/TriDroid")).toBeInTheDocument();
   });
 
   it("reveals a downloaded file in Finder and opens an uploaded file's folder on the phone", () => {
