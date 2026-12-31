@@ -47,3 +47,17 @@ describe("Category view", () => {
     expect(location()).toEqual({ storage: 65537, path: "/Pictures/Screenshots" });
   });
 });
+
+describe("Category view stability", () => {
+  it("keeps the list (and so the scroll position) when the phone's info refreshes", async () => {
+    setDevices([device]);
+    openCategory(65537, "document");
+    render(() => <Category />);
+    await screen.findByText("IMG_2.jpg");
+    const list = document.querySelector(".fgrid, .flist-body")!;
+    // devices:changed delivers a new object for the same phone (e.g. free space changed).
+    setDevices([{ ...device, storages: [{ ...(device.storages as any)[0], free: 4e10 }] } as unknown as Device]);
+    expect(screen.queryByText("IMG_2.jpg")).toBeInTheDocument();
+    expect(document.querySelector(".fgrid, .flist-body")).toBe(list); // same element: not torn down and rebuilt
+  });
+});

@@ -17,6 +17,12 @@ import { formatBytes, plural } from "../lib/format";
 import type { Entry } from "../stores/types";
 
 const REFRESH_MS = 1000;
+
+function samePaths(a: Entry[], b: Entry[]) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i].path !== b[i].path || a[i].size !== b[i].size) return false;
+  return true;
+}
 const DRAG_THRESHOLD = 4;
 
 /** Every file of one kind (photos, videos, documents…) from anywhere on the phone, newest first. */
@@ -24,9 +30,11 @@ export default function Category() {
   const dev = readyDevice;
   const page = categoryPage;
   const storage = () => page()?.storage ?? dev()?.storages?.[0]?.id ?? 0;
-  const cat = () => page()?.category ?? "image";
+  const cat = createMemo(() => page()?.category ?? "image");
   const label = () => CATEGORIES.find((c) => c.id === cat())?.label ?? "Files";
-  const key = () => (dev() ? scanKey(dev()!.id, storage()) : "");
+  // Memos dedupe by value: devices:changed hands us a new device object whenever the phone's info
+  // refreshes, and that must not look like a different phone (it would reset the list and scroll).
+  const key = createMemo(() => (dev() ? scanKey(dev()!.id, storage()) : ""));
   const scan = () => scans()[key()];
 
   const [all, setAll] = createSignal<Entry[]>([]);
@@ -49,7 +57,8 @@ export default function Category() {
     last = Date.now();
     try {
       const r = await api.files.ByCategory(d.id, storage(), cat() as never);
-      setAll(r.entries ?? []);
+      const next = r.entries ?? [];
+      if (!samePaths(all(), next)) setAll(next); // unchanged: keep rows (and thumbnails) as they are
       setDone(r.done);
     } catch (e) {
       toast(errorMessage(e), "error");
