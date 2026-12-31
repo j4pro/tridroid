@@ -218,3 +218,18 @@ func TestManager_StartStop(t *testing.T) {
 		t.Fatal("no poll happened")
 	}
 }
+
+// A phone whose own port is USB 2.0 (bcdUSB 0x0200) can't go faster with another cable or port, so
+// don't tell the user to buy one.
+func TestManager_NoCableTipWhenThePhoneItselfIsUSB2(t *testing.T) {
+	e := &fakeEnum{}
+	c := cand("1:5", "usb2")
+	c.USBVersion = 0x0200
+	e.plug(c, phone(mtptest.Options{}))
+	m := NewManager(e, time.Second, nil)
+	m.Poll(ctx)
+	ds := m.Devices()
+	if ds[0].State != StateReady || ds[0].Message != "" {
+		t.Fatalf("devices %+v", ds)
+	}
+}

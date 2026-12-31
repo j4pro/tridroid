@@ -20,6 +20,7 @@ type Candidate struct {
 	Product      string
 	HasMTP       bool
 	Speed        string // "usb3" "usb2" "usb1" "unknown"
+	USBVersion   uint16 // bcdUSB from the device descriptor, e.g. 0x0200; 0 if unknown
 }
 
 type mtpIntf struct {
@@ -112,7 +113,7 @@ func (e *Enumerator) Scan() ([]Candidate, error) {
 
 func describe(key string, dev *gousb.Device) *tracked {
 	d := dev.Desc
-	c := Candidate{Key: key, VID: uint16(d.Vendor), PID: uint16(d.Product), Speed: speedName(int(d.Speed))}
+	c := Candidate{Key: key, VID: uint16(d.Vendor), PID: uint16(d.Product), Speed: speedName(int(d.Speed)), USBVersion: uint16(d.Spec)}
 	c.Manufacturer, _ = dev.Manufacturer()
 	c.Product, _ = dev.Product()
 	c.Serial, _ = dev.SerialNumber()

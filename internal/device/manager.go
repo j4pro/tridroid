@@ -237,7 +237,10 @@ func (m *Manager) update(ctx context.Context, c *conn) {
 		dev.State, dev.Message = StateError, err.Error()
 	default:
 		dev.State, dev.Storages, dev.Message = StateReady, storages, ""
-		if cand.Speed == "usb2" || cand.Speed == "usb1" {
+		// USB 3 devices report bcdUSB >= 0x0210 even on a USB 2 link; below that the phone's own port
+		// is the limit and a different cable or Mac port won't help.
+		phoneIsUSB2Only := cand.USBVersion != 0 && cand.USBVersion < 0x0210
+		if (cand.Speed == "usb2" || cand.Speed == "usb1") && !phoneIsUSB2Only {
 			dev.Message = MsgUSB2
 		}
 	}
