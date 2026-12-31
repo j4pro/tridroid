@@ -6,12 +6,22 @@
 static NSMutableDictionary<NSNumber *, void (^)(NSError *)> *gHandlers;
 static long long gNextPromise;
 static NSMutableSet *gLiveDelegates;
+static NSMutableDictionary<NSNumber *, id> *gPromiseOwners; // promise id -> TDDragDelegate
 
 @interface TDDragDelegate : NSObject <NSFilePromiseProviderDelegate, NSDraggingSource>
 @property(nonatomic) unsigned long long token;
 @property(nonatomic, strong) NSArray<NSString *> *names;
 @property(nonatomic, strong) NSOperationQueue *queue;
+@property(nonatomic) NSInteger outstanding; // promises not yet written (all of them until the drop)
 @end
+
+// NSFilePromiseProvider holds its delegate weakly, so gLiveDelegates keeps it alive until every promise
+// has been written (or the drag was cancelled).
+static void tdRelease(TDDragDelegate *del) {
+    @synchronized(gLiveDelegates) {
+        [gLiveDelegates removeObject:del];
+    }
+}
 
 @implementation TDDragDelegate
 - (NSString *)filePromiseProvider:(NSFilePromiseProvider *)provider fileNameForType:(NSString *)fileType {
@@ -25,6 +35,7 @@ static NSMutableSet *gLiveDelegates;
     @synchronized(gHandlers) {
         pid = ++gNextPromise;
         gHandlers[@(pid)] = [completionHandler copy];
+        gPromiseOwners[@(pid)] = self;
     }
     goPromiseWrite(self.token, [provider.userInfo intValue], (char *)url.path.fileSystemRepresentation, pid);
 }
@@ -41,17 +52,18 @@ static NSMutableSet *gLiveDelegates;
 - (void)draggingSession:(NSDraggingSession *)session
            endedAtPoint:(NSPoint)screenPoint
               operation:(NSDragOperation)operation {
-    // Promises may still be pending; the queue keeps us alive until they are written.
+    if (operation == NSDragOperationNone) {
+        tdRelease(self); // cancelled: no promise will be asked for
+        return;
+    }
+    // Safety net in case the receiver never asks for some promises.
     __weak TDDragDelegate *weakSelf = self;
-    [self.queue addBarrierBlock:^{
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (weakSelf) {
-                @synchronized(gLiveDelegates) {
-                    [gLiveDelegates removeObject:weakSelf];
-                }
-            }
-        });
-    }];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * 3600 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        TDDragDelegate *strong = weakSelf;
+        if (strong) {
+            tdRelease(strong);
+        }
+    });
 }
 @end
 
@@ -63,6 +75,7 @@ bool tdStartDrag(void *nswindow, unsigned long long token, const char **names, c
     dispatch_once(&once, ^{
         gHandlers = [NSMutableDictionary new];
         gLiveDelegates = [NSMutableSet new];
+        gPromiseOwners = [NSMutableDictionary new];
     });
     NSWindow *win = (__bridge NSWindow *)nswindow;
     NSView *view = win.contentView;
@@ -99,6 +112,7 @@ bool tdStartDrag(void *nswindow, unsigned long long token, const char **names, c
         [items addObject:item];
     }
     del.names = nameList;
+    del.outstanding = n;
     @synchronized(gLiveDelegates) {
         [gLiveDelegates addObject:del];
     }
@@ -109,9 +123,15 @@ bool tdStartDrag(void *nswindow, unsigned long long token, const char **names, c
 
 void tdPromiseDone(long long promiseID, const char *err) {
     void (^handler)(NSError *) = nil;
+    TDDragDelegate *owner = nil;
     @synchronized(gHandlers) {
         handler = gHandlers[@(promiseID)];
+        owner = gPromiseOwners[@(promiseID)];
         [gHandlers removeObjectForKey:@(promiseID)];
+        [gPromiseOwners removeObjectForKey:@(promiseID)];
+        if (owner != nil && --owner.outstanding <= 0) {
+            tdRelease(owner);
+        }
     }
     if (handler == nil) {
         return;

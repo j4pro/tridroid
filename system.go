@@ -142,8 +142,14 @@ func (s *SystemService) fulfilPromise(token uint64, index int, dst string, done 
 		}
 	})
 	s.mu.Unlock()
-	// The job may have finished before the waiter was registered.
-	for _, h := range s.core.Engine.History() {
+	// The job may have finished (or failed — failed jobs stay in Jobs) before the waiter was registered.
+	finished := s.core.Engine.History()
+	for _, j := range s.core.Engine.Jobs() {
+		if j.State == transfer.Failed {
+			finished = append(finished, j)
+		}
+	}
+	for _, h := range finished {
 		if h.ID == id {
 			s.mu.Lock()
 			ws := s.waiters[id]
