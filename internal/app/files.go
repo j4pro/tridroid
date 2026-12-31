@@ -1,13 +1,11 @@
 package app
 
 import (
-	"errors"
-	"io"
-
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
-	"github.com/tridroid/tridroid/internal/mtp"
+	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -15,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tridroid/tridroid/internal/mtp"
 	"github.com/tridroid/tridroid/internal/phonefs"
 	"github.com/tridroid/tridroid/internal/transfer"
 )
