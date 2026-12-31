@@ -4,6 +4,7 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/home.css";
 import "./styles/browser.css";
+import "./styles/views.css";
 import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import Overlays from "./components/Overlays";
