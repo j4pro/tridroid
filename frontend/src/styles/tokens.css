@@ -1,0 +1,89 @@
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #efeee9;
+  --surface-3: #e7e5de;
+  --ink: #15171c;
+  --ink-2: #3a3d45;
+  --muted: #6b6e76;
+  --faint: #9a9ca3;
+  --line: #e4e2db;
+  --line-strong: #d3d0c6;
+  --sidebar: #15171c;
+  --sidebar-2: #1e2027;
+  --sidebar-ink: #edeef0;
+  --sidebar-muted: #8b8e97;
+  --accent: #b4f05a;
+  --accent-strong: #9be03a;
+  --accent-ink: #15171c;
+  --accent-soft: #eefbdc;
+  --violet: #8b7cf6;
+  --violet-soft: #efecfe;
+  --amber: #f5a524;
+  --amber-soft: #fef3e0;
+  --rose: #f2557a;
+  --rose-soft: #fde9ee;
+  --sky: #3fc1e6;
+  --sky-soft: #e3f6fc;
+  --teal: #2fb9a3;
+  --teal-soft: #e0f5f1;
+  --danger: #e5484d;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-lg: 20px;
+  --shadow: 0 1px 2px rgba(21, 23, 28, 0.04), 0 4px 16px rgba(21, 23, 28, 0.05);
+  --shadow-pop: 0 12px 40px rgba(21, 23, 28, 0.18), 0 2px 6px rgba(21, 23, 28, 0.08);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1013;
+    --surface: #17181d;
+    --surface-2: #1e2026;
+    --surface-3: #262830;
+    --ink: #edeef0;
+    --ink-2: #c9cbd1;
+    --muted: #8d9099;
+    --faint: #5f626b;
+    --line: #2a2c33;
+    --line-strong: #393c45;
+    --sidebar: #0a0b0d;
+    --sidebar-2: #15171c;
+    --accent-soft: #24301a;
+    --violet-soft: #25213f;
+    --amber-soft: #33270f;
+    --rose-soft: #3a1a23;
+    --sky-soft: #10303a;
+    --teal-soft: #10302b;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+    --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f1013;
+  --surface: #17181d;
+  --surface-2: #1e2026;
+  --surface-3: #262830;
+  --ink: #edeef0;
+  --ink-2: #c9cbd1;
+  --muted: #8d9099;
+  --faint: #5f626b;
+  --line: #2a2c33;
+  --line-strong: #393c45;
+  --sidebar: #0a0b0d;
+  --sidebar-2: #15171c;
+  --accent-soft: #24301a;
+  --violet-soft: #25213f;
+  --amber-soft: #33270f;
+  --rose-soft: #3a1a23;
+  --sky-soft: #10303a;
+  --teal-soft: #10302b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
