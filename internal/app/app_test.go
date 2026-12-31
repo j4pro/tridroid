@@ -270,3 +270,50 @@ func TestTransferService_HistoryListsEveryFileAndEmitsHistoryChanged(t *testing.
 		t.Fatalf("file %+v", f)
 	}
 }
+
+// Home's category cards show every file of a kind from anywhere on the phone, newest first, built
+// from the storage scan; deleted files drop out.
+func TestFilesService_ByCategoryListsMatchingFilesFromEveryFolder(t *testing.T) {
+	c, d, rec := newCore(t)
+	d.AddFile(sid, "/DCIM/Camera/old.jpg", make([]byte, 10))
+	d.AddFile(sid, "/Pictures/Screenshots/new.png", make([]byte, 20))
+	d.AddFile(sid, "/Download/notes.pdf", make([]byte, 5))
+	d.AddFile(sid, "/WhatsApp/Media/mid.jpeg", make([]byte, 30))
+	f := &FilesService{c: c}
+	if err := f.Scan("SER", sid); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for !scanDone(rec) && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	got := f.ByCategory("SER", sid, phonefs.CatImage)
+	if !got.Done || len(got.Entries) != 3 {
+		t.Fatalf("got %+v", got)
+	}
+	for _, e := range got.Entries {
+		if e.Category != phonefs.CatImage || e.Path == "" {
+			t.Fatalf("entry %+v", e)
+		}
+	}
+	for i := 1; i < len(got.Entries); i++ {
+		if got.Entries[i].Modified.After(got.Entries[i-1].Modified) {
+			t.Fatal("not newest first")
+		}
+	}
+	if err := f.Delete("SER", sid, []string{"/Pictures/Screenshots/new.png"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(f.ByCategory("SER", sid, phonefs.CatImage).Entries); n != 2 {
+		t.Fatalf("after delete: %d", n)
+	}
+}
+
+func scanDone(rec *recorder) bool {
+	for _, ev := range rec.find(EventScanProgress) {
+		if ev.(ScanResult).Done {
+			return true
+		}
+	}
+	return false
+}

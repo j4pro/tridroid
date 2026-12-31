@@ -6,6 +6,18 @@
 import * as phonefs$0 from "../phonefs/models.js";
 
 /**
+ * CategoryList is every file of one kind found by the storage scan so far.
+ */
+export interface CategoryList {
+    "entries": phonefs$0.Entry[] | null;
+
+    /**
+     * false while the scan is still running
+     */
+    "done": boolean;
+}
+
+/**
  * CategoryTotal is the count and size of one category.
  */
 export interface CategoryTotal {

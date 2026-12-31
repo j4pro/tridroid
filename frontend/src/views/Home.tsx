@@ -6,7 +6,7 @@ import RecentTransfers from "../components/RecentTransfers";
 import ProgressBar from "../components/ProgressBar";
 import { readyDevice, speedLabel } from "../stores/devices";
 import { scans, scanKey } from "../stores/scan";
-import { browse, setView } from "../stores/nav";
+import { browse, openCategory, setView } from "../stores/nav";
 import { transfers } from "../stores/transfers";
 import { CATEGORIES } from "../lib/categories";
 import { api } from "../lib/api";
@@ -76,7 +76,7 @@ export default function Home() {
                 id={c.id} label={c.label} icon={c.icon}
                 count={totals()[c.id]?.count ?? 0} bytes={totals()[c.id]?.bytes ?? 0}
                 loading={!scan()?.done}
-                onOpen={() => primary() && browse(primary()!.id, "/", c.id)}
+                onOpen={() => primary() && openCategory(primary()!.id, c.id)}
               />
             )}
           </For>

@@ -83,3 +83,5 @@
 .hf-status { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hfiles .icon-btn { width: 26px; height: 26px; opacity: 0; }
 .hfiles li:hover .icon-btn, .hfiles .icon-btn:focus-visible { opacity: 1; }
+.cat-title { display: inline-flex; align-items: center; gap: 6px; }
+.cat-title .icon-btn { margin-left: -6px; }

@@ -14,6 +14,7 @@ import Home from "./views/Home";
 import Browser from "./views/Browser";
 import Transfers from "./views/Transfers";
 import SettingsView from "./views/Settings";
+import Category from "./views/Category";
 import TopBar from "./components/TopBar";
 import { view } from "./stores/nav";
 import { activeDevice, readyDevice } from "./stores/devices";
@@ -21,7 +22,7 @@ import { wire } from "./lib/wire";
 
 export default function App() {
   onMount(() => wire());
-  const needsPhone = () => (view() === "home" || view() === "browse") && !readyDevice();
+  const needsPhone = () => (view() === "home" || view() === "browse" || view() === "category") && !readyDevice();
   const panel = () => view() !== "settings";
 
   return (
@@ -35,6 +36,7 @@ export default function App() {
           </Match>
           <Match when={view() === "home"}><Home /></Match>
           <Match when={view() === "browse"}><Browser /></Match>
+          <Match when={view() === "category"}><Category /></Match>
           <Match when={view() === "transfers"}><Transfers /></Match>
           <Match when={view() === "settings"}><SettingsView /></Match>
         </Switch>

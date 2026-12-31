@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -99,6 +100,14 @@ func (f *FilesService) Rename(dev string, storage uint32, p, newName string) (ph
 	if err != nil {
 		return e, f.c.report(dev, err)
 	}
+	f.forgetIndexed(dev, storage, p)
+	if !e.IsDir {
+		f.c.mu.Lock()
+		if idx := f.c.index[scanKey(dev, storage)]; idx != nil {
+			idx[e.Category] = append(idx[e.Category], e)
+		}
+		f.c.mu.Unlock()
+	}
 	f.changed(dev, storage, path.Dir(e.Path))
 	return e, nil
 }
@@ -119,9 +128,56 @@ func (f *FilesService) Delete(dev string, storage uint32, paths []string) error 
 		if err := fs.Delete(context.Background(), storage, p); err != nil {
 			return f.c.report(dev, err)
 		}
+		f.forgetIndexed(dev, storage, p)
 		dirs[path.Dir(path.Clean("/"+p))] = true
 	}
 	return nil
+}
+
+// CategoryList is every file of one kind found by the storage scan so far.
+type CategoryList struct {
+	Entries []phonefs.Entry `json:"entries"`
+	Done    bool            `json:"done"` // false while the scan is still running
+}
+
+// ByCategory lists every file of a category anywhere on the storage, newest first. It is built by
+// Scan; while the scan runs it returns what has been found so far.
+func (f *FilesService) ByCategory(dev string, storage uint32, cat phonefs.Category) CategoryList {
+	key := scanKey(dev, storage)
+	f.c.mu.Lock()
+	out := CategoryList{Entries: append([]phonefs.Entry{}, f.c.index[key][cat]...), Done: f.c.results[key].Done}
+	f.c.mu.Unlock()
+	sort.SliceStable(out.Entries, func(i, j int) bool {
+		a, b := out.Entries[i], out.Entries[j]
+		if !a.Modified.Equal(b.Modified) {
+			return a.Modified.After(b.Modified)
+		}
+		return a.Path < b.Path
+	})
+	return out
+}
+
+// forgetIndexed drops paths (and anything under them) from the category index.
+func (f *FilesService) forgetIndexed(dev string, storage uint32, paths ...string) {
+	f.c.mu.Lock()
+	defer f.c.mu.Unlock()
+	for cat, es := range f.c.index[scanKey(dev, storage)] {
+		kept := es[:0]
+		for _, e := range es {
+			gone := false
+			for _, p := range paths {
+				p = path.Clean("/" + p)
+				if e.Path == p || strings.HasPrefix(e.Path, p+"/") {
+					gone = true
+					break
+				}
+			}
+			if !gone {
+				kept = append(kept, e)
+			}
+		}
+		f.c.index[scanKey(dev, storage)][cat] = kept
+	}
 }
 
 // Move moves items into dstDir.
@@ -248,6 +304,7 @@ func (f *FilesService) Scan(dev string, storage uint32) error {
 		prev()
 	}
 	f.c.scans[key] = cancel
+	f.c.index[key] = map[phonefs.Category][]phonefs.Entry{}
 	f.c.mu.Unlock()
 
 	go func() {
@@ -266,6 +323,11 @@ func (f *FilesService) Scan(dev string, storage uint32) error {
 				return nil
 			}
 			res.Files++
+			f.c.mu.Lock()
+			if idx := f.c.index[key]; idx != nil && ctx.Err() == nil {
+				idx[e.Category] = append(idx[e.Category], e)
+			}
+			f.c.mu.Unlock()
 			t := res.Totals[e.Category]
 			t.Count++
 			t.Bytes += e.Size

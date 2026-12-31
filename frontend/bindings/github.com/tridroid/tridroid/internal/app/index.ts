@@ -13,6 +13,7 @@ export {
 };
 
 export type {
+    CategoryList,
     CategoryTotal,
     FilesChanged,
     ScanResult

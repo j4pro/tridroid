@@ -19,6 +19,14 @@ import * as phonefs$0 from "../phonefs/models.js";
 import * as $models from "./models.js";
 
 /**
+ * ByCategory lists every file of a category anywhere on the storage, newest first. It is built by
+ * Scan; while the scan runs it returns what has been found so far.
+ */
+export function ByCategory(dev: string, storage: number, cat: phonefs$0.Category): $CancellablePromise<$models.CategoryList> {
+    return $Call.ByID(3282232576, dev, storage, cat);
+}
+
+/**
  * Delete permanently deletes items (folders recursively).
  */
 export function Delete(dev: string, storage: number, paths: string[] | null): $CancellablePromise<void> {

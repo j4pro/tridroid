@@ -13,7 +13,7 @@ vi.mock("../lib/api", () => ({
 import Home from "./Home";
 import { setDevices } from "../stores/devices";
 import { applyScan } from "../stores/scan";
-import { view, categoryFilter } from "../stores/nav";
+import { view, categoryPage } from "../stores/nav";
 import { transfers } from "../stores/transfers";
 import type { Device, ScanResult, Snapshot } from "../stores/types";
 
@@ -37,12 +37,12 @@ describe("Home", () => {
     expect(screen.getByText("Pixel 9 Pro · USB 3")).toBeInTheDocument();
   });
 
-  it("opens Browse filtered by category when a card is clicked", () => {
+  it("opens every video on the phone (not a filtered folder) when the Videos card is clicked", () => {
     setDevices([device]);
     render(() => <Home />);
     fireEvent.click(screen.getByRole("button", { name: /Videos/ }));
-    expect(view()).toBe("browse");
-    expect(categoryFilter()).toBe("video");
+    expect(view()).toBe("category");
+    expect(categoryPage()).toEqual({ storage: 65537, category: "video" });
   });
 
   it("lists the five most recent transfers", () => {

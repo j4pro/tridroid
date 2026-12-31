@@ -45,7 +45,7 @@ export default function Sidebar() {
       <nav class="sb-nav">
         <For each={NAV}>
           {(n) => (
-            <button class="sb-item" classList={{ active: view() === n.id }} onClick={() => setView(n.id)}>
+            <button class="sb-item" classList={{ active: view() === n.id || (n.id === "home" && view() === "category") }} onClick={() => setView(n.id)}>
               <n.icon size={17} />
               <span>{n.label}</span>
               <Show when={n.id === "transfers" && (transfers.activeCount() > 0 || transfers.failedCount() > 0)}>

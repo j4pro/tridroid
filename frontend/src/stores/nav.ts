@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 
-export type View = "home" | "browse" | "transfers" | "settings";
+export type View = "home" | "browse" | "category" | "transfers" | "settings";
 export type Location = { storage: number; path: string };
 
 const [view, setView] = createSignal<View>("home");
@@ -17,3 +17,13 @@ export function browse(storage: number, path: string, category: string | null = 
 }
 
 export const setLocation = (l: Location) => setLocationSignal(l);
+
+export type CategoryPage = { storage: number; category: string };
+const [categoryPage, setCategoryPage] = createSignal<CategoryPage | null>(null);
+export { categoryPage };
+
+/** Shows every file of one kind (photos, videos…) from anywhere on a storage. */
+export function openCategory(storage: number, category: string) {
+  setCategoryPage({ storage, category });
+  setView("category");
+}

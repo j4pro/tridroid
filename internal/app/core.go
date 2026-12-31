@@ -49,6 +49,7 @@ type Core struct {
 	scans    map[string]context.CancelFunc
 	results  map[string]ScanResult
 	ready    map[string]bool
+	index    map[string]map[phonefs.Category][]phonefs.Entry // scan key -> files by category
 }
 
 // NewCore loads settings and starts the transfer engine.
@@ -58,7 +59,7 @@ func NewCore(cfg Config) (*Core, error) {
 		return nil, err
 	}
 	c := &Core{cfg: cfg, settings: st, Thumbs: thumbs.NewCache(1000), scans: map[string]context.CancelFunc{},
-		results: map[string]ScanResult{}, ready: map[string]bool{}}
+		results: map[string]ScanResult{}, ready: map[string]bool{}, index: map[string]map[phonefs.Category][]phonefs.Entry{}}
 	lookup := func(id string) (transfer.Device, bool) {
 		fs, ok := cfg.Devices.FS(id)
 		if !ok {
