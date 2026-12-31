@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"flag"
 	"fmt"
+	"github.com/tridroid/tridroid/internal/phonefs"
 	"io"
 	"os"
 	"time"
@@ -18,7 +19,7 @@ func main() {
 	size := flag.Int("mb", 256, "bench file size in MiB")
 	chunk := flag.Int("chunk", 32, "chunk size in MiB")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: tridroid-probe [flags] list | bench")
+		fmt.Fprintln(os.Stderr, "usage: tridroid-probe [flags] list | ls [path] | bench")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -39,6 +40,14 @@ func main() {
 		for _, c := range cands {
 			fmt.Printf("%s  %04x:%04x  %s %s  serial=%s  mtp=%v  speed=%s\n", c.Key, c.VID, c.PID, c.Manufacturer, c.Product, c.Serial, c.HasMTP, c.Speed)
 		}
+	case "ls":
+		s := openFirst(e, cands)
+		defer s.Close()
+		dir := "/"
+		if flag.NArg() > 1 {
+			dir = flag.Arg(1)
+		}
+		ls(s, dir)
 	case "bench":
 		s := openFirst(e, cands)
 		defer s.Close()
@@ -123,4 +132,40 @@ func check(err error) {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
+}
+
+// ls prints a folder as TriDroid sees it, plus the raw prop-list and handle counts for comparison.
+func ls(s *mtp.Session, dir string) {
+	ctx := context.Background()
+	ids, err := s.StorageIDs(ctx)
+	check(err)
+	if len(ids) == 0 {
+		fmt.Println("no storages (is the phone unlocked?)")
+		return
+	}
+	fs := phonefs.New(s)
+	d, err := fs.Stat(ctx, ids[0], dir)
+	check(err)
+	es, err := fs.List(ctx, ids[0], dir)
+	check(err)
+	for _, e := range es {
+		kind := "file"
+		if e.IsDir {
+			kind = "dir "
+		}
+		fmt.Printf("%s  %12d  %s  %s\n", kind, e.Size, e.Modified.Format("2006-01-02 15:04"), e.Name)
+	}
+	fmt.Printf("%d entries via phonefs\n", len(es))
+	if d.Handle != mtp.ParentRoot && s.Supports(mtp.OpGetObjectPropList) {
+		props, err := s.PropList(ctx, d.Handle)
+		check(err)
+		raw := map[uint32]bool{}
+		for _, p := range props {
+			raw[p.Handle] = true
+		}
+		fmt.Printf("raw prop list: %d objects, includes the folder itself: %v\n", len(raw), raw[d.Handle])
+	}
+	hs, err := s.ObjectHandles(ctx, ids[0], d.Handle)
+	check(err)
+	fmt.Printf("raw object handles: %d\n", len(hs))
 }

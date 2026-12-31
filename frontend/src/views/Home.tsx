@@ -1,5 +1,5 @@
 import { For, Show, createEffect, createMemo, on } from "solid-js";
-import { Camera, FolderOpen, RefreshCw, Upload } from "lucide-solid";
+import { Camera, FolderOpen, RefreshCw, Upload, Zap } from "lucide-solid";
 import TopBar from "../components/TopBar";
 import CategoryCard from "../components/CategoryCard";
 import RecentTransfers from "../components/RecentTransfers";
@@ -51,7 +51,7 @@ export default function Home() {
         <div class="home-hello">
           <div>
             <h2>{dev()?.name || dev()?.model}</h2>
-            <p class="muted">{`${dev()?.name || dev()?.model} · ${speedLabel(dev()?.speed ?? "")}`}</p>
+            <p class="muted">{`${dev()?.manufacturer || dev()?.name || dev()?.model} · ${speedLabel(dev()?.speed ?? "")}`}</p>
           </div>
           <div class="home-scan muted small">
             <Show when={scan() && !scan()!.done} fallback={
@@ -64,6 +64,10 @@ export default function Home() {
             </Show>
           </div>
         </div>
+
+        <Show when={dev()?.message}>
+          <div class="tip"><Zap size={15} /><span>{dev()!.message}</span></div>
+        </Show>
 
         <div class="catgrid">
           <For each={CARD_CATEGORIES}>

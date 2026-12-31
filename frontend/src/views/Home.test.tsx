@@ -53,3 +53,11 @@ describe("Home", () => {
     expect(screen.getAllByTestId("recent-row")).toHaveLength(5);
   });
 });
+
+describe("Home tips", () => {
+  it("shows the device's advice, such as the USB 2.0 hint", () => {
+    setDevices([{ ...device, speed: "usb2", message: "Connected at USB 2.0 — a USB 3 cable or port can be up to 10× faster" } as unknown as Device]);
+    render(() => <Home />);
+    expect(screen.getByText("Connected at USB 2.0 — a USB 3 cable or port can be up to 10× faster")).toBeInTheDocument();
+  });
+});

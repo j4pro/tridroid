@@ -34,3 +34,5 @@
 .recent-title { font-weight: 550; }
 .recent-when { min-width: 52px; text-align: right; }
 .recent-empty { padding: 18px; margin: 0; }
+.tip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--amber-soft); color: var(--ink); font-weight: 550; font-size: 13px; }
+.tip svg { color: var(--amber); flex: none; }
