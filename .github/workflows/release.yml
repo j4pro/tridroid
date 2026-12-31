@@ -5,7 +5,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -14,15 +14,13 @@ jobs:
         include:
           - runner: macos-14   # Apple silicon
             arch: arm64
-          - runner: macos-13   # Intel
+          - runner: macos-15-intel   # Intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
+    # Signing secrets are passed only to the steps that need them, never to dependency installs or builds.
     env:
-      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
-      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-      AC_API_KEY: ${{ secrets.AC_API_KEY }}
-      AC_API_KEY_ID: ${{ secrets.AC_API_KEY_ID }}
-      AC_API_ISSUER: ${{ secrets.AC_API_ISSUER }}
+      HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+      HAS_NOTARY: ${{ secrets.AC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -49,7 +47,10 @@ jobs:
         run: make release-local ARCH=${{ matrix.arch }}
 
       - name: Sign
-        if: env.MACOS_CERT_P12 != ''
+        if: env.HAS_CERT == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
         run: |
           KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
           KEYCHAIN_PASSWORD="$(uuidgen)"
@@ -65,7 +66,11 @@ jobs:
           codesign --verify --deep --strict bin/TriDroid.app
 
       - name: Notarise
-        if: env.MACOS_CERT_P12 != '' && env.AC_API_KEY != ''
+        if: env.HAS_CERT == 'true' && env.HAS_NOTARY == 'true'
+        env:
+          AC_API_KEY: ${{ secrets.AC_API_KEY }}
+          AC_API_KEY_ID: ${{ secrets.AC_API_KEY_ID }}
+          AC_API_ISSUER: ${{ secrets.AC_API_ISSUER }}
         run: |
           echo "$AC_API_KEY" > "$RUNNER_TEMP/AuthKey.p8"
           ditto -c -k --keepParent bin/TriDroid.app "$RUNNER_TEMP/notarise.zip"
@@ -83,6 +88,8 @@ jobs:
   publish:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
