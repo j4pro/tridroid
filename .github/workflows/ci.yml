@@ -4,13 +4,29 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    runs-on: macos-14
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Apple silicon (arm64)
+            runner: macos-14
+            arch: arm64
+          - name: Intel (x86_64)
+            runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,23 +40,33 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install libusb
-        run: brew install libusb pkg-config
-
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
-
-      - name: Install frontend dependencies
-        run: npm ci
-        working-directory: frontend
+      - name: Tools
+        run: |
+          brew install pkg-config autoconf automake libtool libusb
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          (cd frontend && npm ci)
 
       - name: Vet
         run: go vet ./...
 
-      - name: Test
-        run: |
-          go test -race ./...
-          cd frontend && npx vitest --run
+      - name: Test (Go, UI, versioning)
+        run: make test
 
-      - name: Build
-        run: wails3 build
+      - name: Cache static libusb
+        uses: actions/cache@v4
+        with:
+          path: build/libusb/${{ matrix.arch }}
+          key: libusb-${{ matrix.arch }}-${{ hashFiles('scripts/libusb-static.sh') }}
+
+      - name: Build TriDroid.app (static libusb)
+        run: make release-local ARCH=${{ matrix.arch }}
+
+      - name: Package
+        run: make package ARCH=${{ matrix.arch }} VERSION=ci-${GITHUB_SHA::7}
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TriDroid-ci-${{ matrix.arch }}
+          path: dist/*.dmg
+          retention-days: 7

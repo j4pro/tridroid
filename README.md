@@ -124,7 +124,14 @@ Partial files are written to `.tridroid-part` and only renamed when complete, so
 
 ## ⬇️ Download
 
-Grab **`TriDroid-vX.Y.Z-macos-arm64.zip`** (Apple silicon) or **`…-x86_64.zip`** (Intel) from the **[latest release](https://github.com/j4pro/tridroid/releases/latest)**, unzip it and drag **TriDroid.app** into **Applications**. libusb is built in, so there is nothing else to install.
+Grab the installer for your Mac from the **[latest release](https://github.com/j4pro/tridroid/releases/latest)**, open it and drag **TriDroid** into **Applications**:
+
+| Your Mac | Download |
+| --- | --- |
+| **Apple silicon** — M1, M2, M3, M4 and later | `TriDroid-X.Y.Z-macos-arm64.dmg` |
+| **Intel** | `TriDroid-X.Y.Z-macos-x86_64.dmg` |
+
+Not sure which? Apple menu → **About This Mac**: *Chip: Apple M…* is Apple silicon, *Processor: Intel* is Intel. A `.zip` of each and `SHA256SUMS.txt` are attached too. libusb is built in, so there is nothing else to install.
 
 > [!NOTE]
 > Builds without a Developer ID signature are blocked the first time you open them. Right-click **TriDroid.app → Open**, or allow it under **System Settings → Privacy & Security**. From the terminal: `xattr -dr com.apple.quarantine /Applications/TriDroid.app`.
@@ -234,14 +241,20 @@ TRIDROID_START='?view=category&cat=audio&storage=65537' ./bin/TriDroid.app/Conte
 
 ## 🏷️ Releases
 
-Pushing a tag `vX.Y.Z` runs [`release.yml`](.github/workflows/release.yml):
+Releases are automatic ([`release.yml`](.github/workflows/release.yml)). On every push to `main`:
 
-1. tests run on Apple silicon (`macos-14`) and Intel (`macos-15-intel`);
-2. each builds **TriDroid.app** with libusb compiled from a checksum-pinned source and linked statically;
-3. if the `MACOS_CERT_P12` / `MACOS_CERT_PASSWORD` secrets exist, the app is signed with a Developer ID, and with `AC_API_KEY` it is notarised too — those secrets only ever reach the signing steps;
-4. both zips are attached to a GitHub release with generated notes.
+1. the [Conventional Commits](https://www.conventionalcommits.org) since the last `v*` tag pick the next [semantic version](https://semver.org): `fix:`/`perf:` → patch, `feat:` → minor, `feat!:` / `BREAKING CHANGE` → major. Pushes with only `docs:`, `chore:`, `ci:`… release nothing; the very first release is the version in `build/config.yml` (`1.0.0`);
+2. TriDroid is built **natively on both kinds of Mac** — Apple silicon (`macos-14`, for M1 and later) and Intel (`macos-15-intel`) — with the version stamped in, the tests run, and libusb compiled from a checksum-pinned source and linked statically;
+3. if the `MACOS_CERT_P12` / `MACOS_CERT_PASSWORD` secrets exist the app is signed with a Developer ID, and with `AC_API_KEY`, `AC_API_KEY_ID` and `AC_API_ISSUER` it is notarised and stapled — those secrets only ever reach the signing steps;
+4. a GitHub release `vX.Y.Z` is published with grouped notes, a **`.dmg` and a `.zip` for each chip** and `SHA256SUMS.txt`.
 
-Every push and pull request runs [`ci.yml`](.github/workflows/ci.yml): `go vet`, the Go tests with the race detector, the UI tests and a full build.
+Every push and pull request also runs [`ci.yml`](.github/workflows/ci.yml) on both chips: `go vet`, the Go tests with the race detector, the UI tests, the versioning tests and a full packaged build (downloadable from the run for 7 days).
+
+```bash
+scripts/version.sh next     # what the next release would be
+scripts/version.sh notes    # its release notes
+make release-local package  # build this Mac's .dmg and .zip into dist/
+```
 
 ## ❓ FAQ
 

@@ -1,24 +1,69 @@
 name: Release
 
+# Every push to main is checked for Conventional Commits since the last v* tag. feat → minor,
+# fix/perf → patch, feat! / BREAKING CHANGE → major; docs, chore, ci… alone release nothing.
+# The first release uses the version in build/config.yml. Each release ships a .dmg and a .zip for
+# Apple silicon (M1 and later) and for Intel Macs, built natively on each, plus SHA256SUMS.txt.
+
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Next version
+        id: next
+        run: |
+          v="$(scripts/version.sh next)"
+          if [ -n "$v" ] && git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "v$v already exists; nothing to release"
+            v=""
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${v:-none}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Release notes
+        if: steps.next.outputs.version != ''
+        run: scripts/version.sh notes > notes.md
+
+      - uses: actions/upload-artifact@v4
+        if: steps.next.outputs.version != ''
+        with:
+          name: notes
+          path: notes.md
+
   build:
+    needs: version
+    if: needs.version.outputs.version != ''
+    name: Build ${{ matrix.name }}
     strategy:
       matrix:
         include:
-          - runner: macos-14   # Apple silicon
+          - name: Apple silicon (arm64)
+            runner: macos-14
             arch: arm64
-          - runner: macos-15-intel   # Intel
+          - name: Intel (x86_64)
+            runner: macos-15-intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
-    # Signing secrets are passed only to the steps that need them, never to dependency installs or builds.
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
       HAS_NOTARY: ${{ secrets.AC_API_KEY != '' }}
     steps:
@@ -36,14 +81,23 @@ jobs:
 
       - name: Tools
         run: |
-          brew install pkg-config autoconf automake libtool
+          brew install pkg-config autoconf automake libtool libusb
           go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
-          cd frontend && npm ci
+          (cd frontend && npm ci)
+
+      - name: Stamp version ${{ env.VERSION }}
+        run: scripts/version.sh set "$VERSION"
 
       - name: Test
-        run: go test ./... && (cd frontend && npx vitest --run)
+        run: make test
 
-      - name: Build app with static libusb
+      - name: Cache static libusb
+        uses: actions/cache@v4
+        with:
+          path: build/libusb/${{ matrix.arch }}
+          key: libusb-${{ matrix.arch }}-${{ hashFiles('scripts/libusb-static.sh') }}
+
+      - name: Build TriDroid.app (static libusb)
         run: make release-local ARCH=${{ matrix.arch }}
 
       - name: Sign
@@ -77,25 +131,57 @@ jobs:
           xcrun notarytool submit "$RUNNER_TEMP/notarise.zip" --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$AC_API_KEY_ID" --issuer "$AC_API_ISSUER" --wait
           xcrun stapler staple bin/TriDroid.app
 
-      - name: Zip
-        run: ditto -c -k --keepParent bin/TriDroid.app "TriDroid-${GITHUB_REF_NAME}-macos-${{ matrix.arch }}.zip"
+      - name: Package .dmg and .zip
+        run: make package ARCH=${{ matrix.arch }} VERSION="$VERSION"
 
       - uses: actions/upload-artifact@v4
         with:
           name: TriDroid-${{ matrix.arch }}
-          path: TriDroid-*.zip
+          path: dist/*
 
   publish:
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      SIGNED: ${{ secrets.MACOS_CERT_P12 != '' }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - name: Create GitHub release
+
+      - name: Checksums and notes
+        run: |
+          cd dist
+          shasum -a 256 TriDroid-* > SHA256SUMS.txt
+          {
+            echo "## ⬇️ Download"
+            echo
+            echo "| Your Mac | Installer | Zip |"
+            echo "| --- | --- | --- |"
+            echo "| **Apple silicon** (M1, M2, M3, M4 and later) | [TriDroid-$VERSION-macos-arm64.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/TriDroid-$VERSION-macos-arm64.dmg) | [zip](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/TriDroid-$VERSION-macos-arm64.zip) |"
+            echo "| **Intel** | [TriDroid-$VERSION-macos-x86_64.dmg](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/TriDroid-$VERSION-macos-x86_64.dmg) | [zip](https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/TriDroid-$VERSION-macos-x86_64.zip) |"
+            echo
+            echo "Not sure which? Apple menu → **About This Mac**: *Chip: Apple M…* means Apple silicon, *Processor: Intel* means Intel. Requires macOS 12 or later."
+            echo
+            if [ "$SIGNED" != "true" ]; then
+              echo "> [!NOTE]"
+              echo "> This build isn't signed with an Apple Developer ID yet. The first time, right-click **TriDroid.app → Open**, or allow it under **System Settings → Privacy & Security**."
+              echo
+            fi
+            echo "Verify a download: \`shasum -a 256 -c SHA256SUMS.txt\`"
+            echo
+            cat notes.md
+          } > release-notes.md
+          rm notes.md
+
+      - name: Publish v${{ env.VERSION }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "TriDroid $GITHUB_REF_NAME" --generate-notes
+        run: |
+          gh release create "v$VERSION" dist/TriDroid-* dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "TriDroid v$VERSION" --notes-file dist/release-notes.md
