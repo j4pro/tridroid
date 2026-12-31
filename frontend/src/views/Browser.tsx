@@ -28,6 +28,7 @@ const b = createBrowser({
 onEvent<FilesChanged>(EV.files, (c) => b.changed(c.dev, c.storage, c.dir));
 
 const DRAG_THRESHOLD = 4;
+let handledLoc: ReturnType<typeof location> = null;
 
 export default function Browser() {
   const dev = () => readyDevice();
@@ -39,12 +40,22 @@ export default function Browser() {
   let searchInput: HTMLInputElement | undefined;
   let listApi: { ensureVisible: (i: number) => void; columns?: () => number } | undefined;
 
-  // Follow navigation requests (sidebar, Home cards, favorites).
-  createEffect(on([location, () => dev()?.id], ([loc, id]) => {
+  // Follow navigation requests (sidebar, Home cards, favorites) and a change of phone. devices:changed
+  // delivers a new object for the same phone whenever its info refreshes (free space during an
+  // upload), so key on the id only — otherwise the browser would jump back to the last requested folder.
+  const devId = createMemo(() => dev()?.id);
+  createEffect(on(location, (loc) => {
+    const id = untrack(devId);
+    if (!id || !loc || loc === handledLoc) return;
+    handledLoc = loc; // each request is followed once, even if it was made while Browse was hidden
+    b.open(id, loc.storage, loc.path);
+  }));
+  createEffect(on(devId, (id) => {
     if (!id) return;
-    const target = loc ?? { storage: dev()!.storages?.[0]?.id ?? 0, path: "/" };
     const cur = untrack(b.loc);
-    if (!cur || cur.dev !== id || cur.storage !== target.storage || cur.path !== target.path) b.open(id, target.storage, target.path);
+    if (cur?.dev === id) return; // same phone (back after a reconnect): stay where the user was
+    const loc = untrack(location);
+    b.open(id, loc?.storage ?? untrack(dev)!.storages?.[0]?.id ?? 0, loc?.path ?? "/");
   }));
   createEffect(() => b.setCategory(categoryFilter()));
 

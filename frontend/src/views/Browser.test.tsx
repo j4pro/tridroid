@@ -19,7 +19,7 @@ vi.mock("../lib/api", () => ({
 import Browser from "./Browser";
 import Overlays from "../components/Overlays";
 import { setDevices } from "../stores/devices";
-import { setView } from "../stores/nav";
+import { setView, browse } from "../stores/nav";
 import type { Device } from "../stores/types";
 
 const device = { id: "d1", name: "Pixel", state: "ready", speed: "usb3", storages: [{ id: 1, name: "Internal storage", capacity: 1e11, free: 5e10 }] } as unknown as Device;
@@ -62,5 +62,31 @@ describe("Browser view", () => {
       expect(screen.getByRole("menuitem", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) })).toBeInTheDocument();
     }
     expect(screen.getByRole("menuitem", { name: /^Delete/ })).toBeInTheDocument();
+  });
+});
+
+describe("Browser navigation", () => {
+  it("stays in the current subfolder when the phone's info refreshes (e.g. free space during an upload)", async () => {
+    setDevices([device]);
+    setView("browse");
+    render(() => <><Browser /><Overlays /></>);
+    fireEvent.dblClick((await screen.findByText("DCIM")).closest(".frow")!);
+    await waitFor(() => expect((document.querySelector("[data-file-drop-target]") as HTMLElement).dataset.dir).toBe("/DCIM"));
+    // devices:changed delivers a new object for the same phone with less free space.
+    setDevices([{ ...device, storages: [{ ...(device.storages as any)[0], free: 4e10 }] } as unknown as Device]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect((document.querySelector("[data-file-drop-target]") as HTMLElement).dataset.dir).toBe("/DCIM");
+  });
+});
+
+describe("Browser navigation requests", () => {
+  it("opens a folder requested while Browse was hidden (e.g. a Home card)", async () => {
+    setDevices([device]);
+    const { unmount } = render(() => <Browser />);
+    await screen.findByText("notes.txt");
+    unmount();
+    browse(1, "/DCIM");
+    render(() => <Browser />);
+    await waitFor(() => expect((document.querySelector("[data-file-drop-target]") as HTMLElement).dataset.dir).toBe("/DCIM"));
   });
 });
