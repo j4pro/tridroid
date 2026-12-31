@@ -52,14 +52,15 @@ type JobSpec struct {
 
 // Item is one file or folder of a job.
 type Item struct {
-	Src     string `json:"src"`
-	Dst     string `json:"dst"`
-	Size    int64  `json:"size"`
-	Done    int64  `json:"done"`
-	IsDir   bool   `json:"isDir"`
-	State   State  `json:"state"`
-	Handle  uint32 `json:"handle"` // remote handle: the source for downloads, the created object for uploads
-	Skipped bool   `json:"skipped"`
+	Src      string    `json:"src"`
+	Dst      string    `json:"dst"`
+	Size     int64     `json:"size"`
+	Done     int64     `json:"done"`
+	IsDir    bool      `json:"isDir"`
+	State    State     `json:"state"`
+	Handle   uint32    `json:"handle"` // remote handle: the source for downloads, the created object for uploads
+	Skipped  bool      `json:"skipped"`
+	Modified time.Time `json:"modified"`
 }
 
 // Job is a queued transfer.

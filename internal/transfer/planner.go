@@ -63,7 +63,7 @@ func PlanDownload(ctx context.Context, r Remote, spec JobSpec) ([]Item, error) {
 		name, skip := resolve(root.Name, top, spec.Conflict)
 		top.add(name)
 		if skip && !root.IsDir {
-			items = append(items, Item{Src: root.Path, Dst: filepath.Join(spec.DestDir, name), Size: root.Size, Handle: root.Handle, Skipped: true, State: Completed})
+			items = append(items, Item{Src: root.Path, Dst: filepath.Join(spec.DestDir, name), Size: root.Size, Handle: root.Handle, Skipped: true, State: Completed, Modified: root.Modified})
 			continue
 		}
 		dstRoot := filepath.Join(spec.DestDir, name)
@@ -75,7 +75,7 @@ func PlanDownload(ctx context.Context, r Remote, spec JobSpec) ([]Item, error) {
 			if rel != "" {
 				dst = filepath.Join(dstRoot, filepath.FromSlash(rel))
 			}
-			it := Item{Src: e.Path, Dst: dst, Size: e.Size, IsDir: e.IsDir, Handle: e.Handle, State: Queued}
+			it := Item{Src: e.Path, Dst: dst, Size: e.Size, IsDir: e.IsDir, Handle: e.Handle, State: Queued, Modified: e.Modified}
 			if merged && rel != "" {
 				parent := filepath.Dir(dst)
 				set, ok := dirNames[parent]
@@ -136,7 +136,7 @@ func PlanUpload(ctx context.Context, r Remote, spec JobSpec) ([]Item, error) {
 			if !st.Mode().IsRegular() {
 				continue
 			}
-			items = append(items, Item{Src: src, Dst: dstRoot, Size: st.Size(), Skipped: skip, State: stateFor(skip)})
+			items = append(items, Item{Src: src, Dst: dstRoot, Size: st.Size(), Skipped: skip, State: stateFor(skip), Modified: st.ModTime()})
 			continue
 		}
 		merged := name == base && top.has(name)
@@ -168,7 +168,7 @@ func PlanUpload(ctx context.Context, r Remote, spec JobSpec) ([]Item, error) {
 				if err != nil {
 					return err
 				}
-				it.Size = info.Size()
+				it.Size, it.Modified = info.Size(), info.ModTime()
 			}
 			if merged && rel != "." && !d.IsDir() {
 				parent := path.Dir(dst)

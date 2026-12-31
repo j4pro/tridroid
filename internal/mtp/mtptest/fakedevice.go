@@ -77,8 +77,9 @@ type Device struct {
 	sendSize   uint64
 	editing    map[uint32]bool
 
-	counts   map[uint16]int
-	failNext map[uint16]uint16
+	counts    map[uint16]int
+	failNext  map[uint16]uint16
+	bytesRead int64
 }
 
 type command struct {
@@ -173,6 +174,9 @@ func (d *Device) FailNext(op uint16, code uint16) { d.mu.Lock(); d.failNext[op] 
 
 // LastSendInfoSize reports the CompressedSize field of the most recent SendObjectInfo.
 func (d *Device) LastSendInfoSize() uint64 { d.mu.Lock(); defer d.mu.Unlock(); return d.sendSize }
+
+// BytesRead reports how many object bytes the host has read (GetObject + GetPartialObject64).
+func (d *Device) BytesRead() int64 { d.mu.Lock(); defer d.mu.Unlock(); return d.bytesRead }
 
 // ObjectCount reports the number of objects on the device.
 func (d *Device) ObjectCount() int { d.mu.Lock(); defer d.mu.Unlock(); return len(d.objects) }
@@ -480,6 +484,7 @@ func (d *Device) execute(cmd *command, payload []byte) {
 			return
 		}
 		d.data(cmd, o.data)
+		d.bytesRead += int64(len(o.data))
 		d.respond(cmd, mtp.RespOK)
 	case mtp.OpGetPartialObject64:
 		o := d.objects[param(p, 0)]
@@ -492,6 +497,7 @@ func (d *Device) execute(cmd *command, payload []byte) {
 		start := min(off, uint64(len(o.data)))
 		end := min(start+n, uint64(len(o.data)))
 		d.data(cmd, o.data[start:end])
+		d.bytesRead += int64(end - start)
 		d.respond(cmd, mtp.RespOK, uint32(end-start))
 	case mtp.OpGetThumb:
 		o := d.objects[param(p, 0)]
