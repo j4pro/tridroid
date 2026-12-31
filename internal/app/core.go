@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/tridroid/tridroid/internal/device"
-	"github.com/tridroid/tridroid/internal/phonefs"
-	"github.com/tridroid/tridroid/internal/settings"
-	"github.com/tridroid/tridroid/internal/thumbs"
-	"github.com/tridroid/tridroid/internal/transfer"
+	"github.com/j4pro/tridroid/internal/device"
+	"github.com/j4pro/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/settings"
+	"github.com/j4pro/tridroid/internal/thumbs"
+	"github.com/j4pro/tridroid/internal/transfer"
 )
 
 // Emitter sends events to the UI.

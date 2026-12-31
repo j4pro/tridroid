@@ -6,13 +6,13 @@ import (
 	"crypto/rand"
 	"flag"
 	"fmt"
-	"github.com/tridroid/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/phonefs"
 	"io"
 	"os"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/usbmtp"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/usbmtp"
 )
 
 func main() {

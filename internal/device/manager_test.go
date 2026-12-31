@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/mtp/mtptest"
-	"github.com/tridroid/tridroid/internal/usbmtp"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp/mtptest"
+	"github.com/j4pro/tridroid/internal/usbmtp"
 )
 
 type fakeEnum struct {

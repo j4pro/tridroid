@@ -1,9 +1,9 @@
 import { Events } from "@wailsio/runtime";
-import * as files from "../../bindings/github.com/tridroid/tridroid/internal/app/filesservice";
-import * as transfers from "../../bindings/github.com/tridroid/tridroid/internal/app/transferservice";
-import * as devices from "../../bindings/github.com/tridroid/tridroid/internal/app/deviceservice";
-import * as settings from "../../bindings/github.com/tridroid/tridroid/internal/app/settingsservice";
-import * as system from "../../bindings/github.com/tridroid/tridroid/systemservice";
+import * as files from "../../bindings/github.com/j4pro/tridroid/internal/app/filesservice";
+import * as transfers from "../../bindings/github.com/j4pro/tridroid/internal/app/transferservice";
+import * as devices from "../../bindings/github.com/j4pro/tridroid/internal/app/deviceservice";
+import * as settings from "../../bindings/github.com/j4pro/tridroid/internal/app/settingsservice";
+import * as system from "../../bindings/github.com/j4pro/tridroid/systemservice";
 
 export const api = { files, transfers, devices, settings, system };
 

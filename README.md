@@ -38,6 +38,8 @@ phones the moment they appear. You can switch this off in Settings.
 Requirements: macOS 12+, Go 1.26+, Node 22+, Xcode command-line tools, and the Wails CLI.
 
 ```sh
+git clone https://github.com/j4pro/tridroid.git
+cd tridroid
 brew install libusb pkg-config
 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 cd frontend && npm install && cd ..
@@ -83,6 +85,11 @@ TriDroid supports *moving* (⌘X, ⌘V) on the phone, and copying between the ph
 **It says "in use by another app".** Quit Android File Transfer, Image Capture, Photos or OpenMTP, then
 click *Try again*.
 
+## Author
+
+TriDroid is made by **Junaid Javed** — [github.com/j4pro/tridroid](https://github.com/j4pro/tridroid).
+Bug reports and pull requests are welcome on [GitHub Issues](https://github.com/j4pro/tridroid/issues).
+
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT © 2026 Junaid Javed. See [LICENSE](LICENSE).

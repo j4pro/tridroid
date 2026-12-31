@@ -5,7 +5,7 @@ import TopBar from "../components/TopBar";
 import { settings, applySettings } from "../stores/settings";
 import { api, errorMessage } from "../lib/api";
 import { toast } from "../stores/ui";
-import { APP_VERSION, REPO_URL } from "../lib/version";
+import { APP_VERSION, AUTHOR, REPO_URL } from "../lib/version";
 import type { Settings as S } from "../stores/types";
 
 const CHUNKS = [4, 8, 16, 32, 64, 128];
@@ -95,7 +95,7 @@ export default function Settings() {
 
         <section class="card scard">
           <h3>About</h3>
-          <Row title={`TriDroid ${APP_VERSION}`} hint="Fast Android file transfer over USB. MIT licence.">
+          <Row title={`TriDroid ${APP_VERSION}`} hint={`Fast Android file transfer over USB. Made by ${AUTHOR} · MIT licence.`}>
             <button class="btn" onClick={() => WailsBrowser.OpenURL(REPO_URL)}>View on GitHub</button>
           </Row>
         </section>

@@ -15,62 +15,62 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as transfer$0 from "../transfer/models.js";
 
 export function Cancel(id: string): $CancellablePromise<void> {
-    return $Call.ByID(114254221, id);
+    return $Call.ByID(979198089, id);
 }
 
 export function ClearHistory(): $CancellablePromise<void> {
-    return $Call.ByID(4209057460);
+    return $Call.ByID(1857985368);
 }
 
 /**
  * Conflicts lists the source names that already exist in the destination folder.
  */
 export function Conflicts(spec: transfer$0.JobSpec): $CancellablePromise<string[] | null> {
-    return $Call.ByID(1998885254, spec);
+    return $Call.ByID(2221887162, spec);
 }
 
 /**
  * Download copies phone items to a Mac folder (the default download folder when DestDir is empty).
  */
 export function Download(spec: transfer$0.JobSpec): $CancellablePromise<string> {
-    return $Call.ByID(3671500031, spec);
+    return $Call.ByID(3156420507, spec);
 }
 
 export function History(): $CancellablePromise<transfer$0.Snapshot[] | null> {
-    return $Call.ByID(2472360021);
+    return $Call.ByID(2949838673);
 }
 
 export function Jobs(): $CancellablePromise<transfer$0.Snapshot[] | null> {
-    return $Call.ByID(1677225283);
+    return $Call.ByID(2125505855);
 }
 
 export function MoveTo(id: string, index: number): $CancellablePromise<void> {
-    return $Call.ByID(1310490087, id, index);
+    return $Call.ByID(348231867, id, index);
 }
 
 export function Pause(id: string): $CancellablePromise<void> {
-    return $Call.ByID(722414531, id);
+    return $Call.ByID(3225918191, id);
 }
 
 export function PauseAll(): $CancellablePromise<void> {
-    return $Call.ByID(3087151574);
+    return $Call.ByID(1434297786);
 }
 
 export function Resume(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1425105296, id);
+    return $Call.ByID(1659935060, id);
 }
 
 export function ResumeAll(): $CancellablePromise<void> {
-    return $Call.ByID(1190039299);
+    return $Call.ByID(724859375);
 }
 
 export function Retry(id: string): $CancellablePromise<void> {
-    return $Call.ByID(3638828003, id);
+    return $Call.ByID(1842982959, id);
 }
 
 /**
  * Upload copies Mac files and folders to a phone folder.
  */
 export function Upload(spec: transfer$0.JobSpec): $CancellablePromise<string> {
-    return $Call.ByID(1001410942, spec);
+    return $Call.ByID(4139154, spec);
 }

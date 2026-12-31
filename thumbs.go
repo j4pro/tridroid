@@ -7,10 +7,10 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/tridroid/tridroid/internal/app"
-	"github.com/tridroid/tridroid/internal/device"
-	"github.com/tridroid/tridroid/internal/phonefs"
-	"github.com/tridroid/tridroid/internal/thumbs"
+	"github.com/j4pro/tridroid/internal/app"
+	"github.com/j4pro/tridroid/internal/device"
+	"github.com/j4pro/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/thumbs"
 )
 
 // thumbnailMiddleware serves GET /thumb?d=<device>&s=<storage>&p=<path> from the phone's MTP thumbnails.

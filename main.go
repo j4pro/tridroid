@@ -12,12 +12,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
-	"github.com/tridroid/tridroid/internal/app"
-	"github.com/tridroid/tridroid/internal/device"
-	"github.com/tridroid/tridroid/internal/macos"
-	"github.com/tridroid/tridroid/internal/settings"
-	"github.com/tridroid/tridroid/internal/transfer"
-	"github.com/tridroid/tridroid/internal/usbmtp"
+	"github.com/j4pro/tridroid/internal/app"
+	"github.com/j4pro/tridroid/internal/device"
+	"github.com/j4pro/tridroid/internal/macos"
+	"github.com/j4pro/tridroid/internal/settings"
+	"github.com/j4pro/tridroid/internal/transfer"
+	"github.com/j4pro/tridroid/internal/usbmtp"
 )
 
 //go:embed all:frontend/dist

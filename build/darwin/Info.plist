@@ -11,7 +11,7 @@
         <key>CFBundleExecutable</key>
             <string>TriDroid</string>
         <key>CFBundleIdentifier</key>
-            <string>io.github.tridroid</string>
+            <string>io.github.j4pro.tridroid</string>
         <key>CFBundleVersion</key>
             <string>1.0.0</string>
         <key>CFBundleShortVersionString</key>
@@ -29,7 +29,7 @@
         <key>NSHighResolutionCapable</key>
             <true/>
         <key>NSHumanReadableCopyright</key>
-            <string>© 2026 TriDroid contributors. MIT licence.</string>
+            <string>© 2026 Junaid Javed. MIT licence.</string>
         <key>NSDesktopFolderUsageDescription</key>
             <string>TriDroid saves and sends files you choose from your Desktop.</string>
         <key>NSDownloadsFolderUsageDescription</key>

@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/mtp/mtptest"
-	"github.com/tridroid/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp/mtptest"
+	"github.com/j4pro/tridroid/internal/phonefs"
 )
 
 const sid = 0x10001

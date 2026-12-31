@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp"
 )
 
 // ErrUnplugged is returned by every Read/Write after Unplug.

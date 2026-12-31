@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/mtp/mtptest"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp/mtptest"
 )
 
 // After a reconnect Android hands out object handles again, so a handle remembered from the old

@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/phonefs"
-	"github.com/tridroid/tridroid/internal/transfer"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/transfer"
 )
 
 // FilesService browses and edits files on the phone.

@@ -7,13 +7,13 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as app$0 from "../../../../tridroid/tridroid/internal/app/models.js";
+import type * as app$0 from "../../../../j4pro/tridroid/internal/app/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as device$0 from "../../../../tridroid/tridroid/internal/device/models.js";
+import type * as device$0 from "../../../../j4pro/tridroid/internal/device/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as transfer$0 from "../../../../tridroid/tridroid/internal/transfer/models.js";
+import type * as transfer$0 from "../../../../j4pro/tridroid/internal/transfer/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {

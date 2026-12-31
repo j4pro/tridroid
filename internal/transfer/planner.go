@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tridroid/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/phonefs"
 )
 
 // junk files never uploaded to the phone.

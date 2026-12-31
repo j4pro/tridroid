@@ -1,6 +1,6 @@
 package app
 
-import "github.com/tridroid/tridroid/internal/phonefs"
+import "github.com/j4pro/tridroid/internal/phonefs"
 
 // Event names sent to the UI.
 const (

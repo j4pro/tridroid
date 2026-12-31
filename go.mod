@@ -1,4 +1,4 @@
-module github.com/tridroid/tridroid
+module github.com/j4pro/tridroid
 
 go 1.26.0
 

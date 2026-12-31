@@ -10,10 +10,10 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"github.com/tridroid/tridroid/internal/app"
-	"github.com/tridroid/tridroid/internal/device"
-	"github.com/tridroid/tridroid/internal/macos"
-	"github.com/tridroid/tridroid/internal/transfer"
+	"github.com/j4pro/tridroid/internal/app"
+	"github.com/j4pro/tridroid/internal/device"
+	"github.com/j4pro/tridroid/internal/macos"
+	"github.com/j4pro/tridroid/internal/transfer"
 )
 
 // SystemService exposes Mac integrations: dialogs, Finder, pasteboard and drag-out.

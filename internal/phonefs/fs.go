@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp"
 )
 
 var (

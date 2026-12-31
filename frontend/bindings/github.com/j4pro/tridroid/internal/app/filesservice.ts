@@ -23,63 +23,63 @@ import * as $models from "./models.js";
  * Scan; while the scan runs it returns what has been found so far.
  */
 export function ByCategory(dev: string, storage: number, cat: phonefs$0.Category): $CancellablePromise<$models.CategoryList> {
-    return $Call.ByID(3282232576, dev, storage, cat);
+    return $Call.ByID(2844996836, dev, storage, cat);
 }
 
 /**
  * Delete permanently deletes items (folders recursively).
  */
 export function Delete(dev: string, storage: number, paths: string[] | null): $CancellablePromise<void> {
-    return $Call.ByID(2212108158, dev, storage, paths);
+    return $Call.ByID(1496237762, dev, storage, paths);
 }
 
 /**
  * List returns a folder's entries (hidden files only when enabled in settings).
  */
 export function List(dev: string, storage: number, dir: string): $CancellablePromise<phonefs$0.Entry[] | null> {
-    return $Call.ByID(1950883077, dev, storage, dir);
+    return $Call.ByID(49767849, dev, storage, dir);
 }
 
 /**
  * Mkdir creates a folder named name inside dir.
  */
 export function Mkdir(dev: string, storage: number, dir: string, name: string): $CancellablePromise<phonefs$0.Entry> {
-    return $Call.ByID(813144708, dev, storage, dir, name);
+    return $Call.ByID(3268405632, dev, storage, dir, name);
 }
 
 /**
  * Move moves items into dstDir.
  */
 export function Move(dev: string, storage: number, paths: string[] | null, dstDir: string): $CancellablePromise<void> {
-    return $Call.ByID(4022938168, dev, storage, paths, dstDir);
+    return $Call.ByID(3163156604, dev, storage, paths, dstDir);
 }
 
 /**
  * Open copies a file to a temporary folder and opens it with its default Mac app.
  */
 export function Open(dev: string, storage: number, p: string): $CancellablePromise<void> {
-    return $Call.ByID(2373071333, dev, storage, p);
+    return $Call.ByID(885746129, dev, storage, p);
 }
 
 /**
  * Preview copies a file to a temporary folder and opens it in Quick Look.
  */
 export function Preview(dev: string, storage: number, p: string): $CancellablePromise<void> {
-    return $Call.ByID(3364662163, dev, storage, p);
+    return $Call.ByID(3010424927, dev, storage, p);
 }
 
 /**
  * Reload drops the cached listing of dir and lists it again.
  */
 export function Reload(dev: string, storage: number, dir: string): $CancellablePromise<phonefs$0.Entry[] | null> {
-    return $Call.ByID(2296206912, dev, storage, dir);
+    return $Call.ByID(2281178516, dev, storage, dir);
 }
 
 /**
  * Rename renames an item.
  */
 export function Rename(dev: string, storage: number, p: string, newName: string): $CancellablePromise<phonefs$0.Entry> {
-    return $Call.ByID(3757412375, dev, storage, p, newName);
+    return $Call.ByID(2980289083, dev, storage, p, newName);
 }
 
 /**
@@ -87,19 +87,19 @@ export function Rename(dev: string, storage: number, p: string, newName: string)
  * running transfers on the same phone so it never slows them down.
  */
 export function Scan(dev: string, storage: number): $CancellablePromise<void> {
-    return $Call.ByID(3065076692, dev, storage);
+    return $Call.ByID(1403178880, dev, storage);
 }
 
 /**
  * ScanResult returns the last finished or in-progress scan of a storage.
  */
 export function ScanResult(dev: string, storage: number): $CancellablePromise<[$models.ScanResult, boolean]> {
-    return $Call.ByID(3346007405, dev, storage);
+    return $Call.ByID(2475564409, dev, storage);
 }
 
 /**
  * Storages lists a phone's storages.
  */
 export function Storages(dev: string): $CancellablePromise<phonefs$0.Storage[] | null> {
-    return $Call.ByID(1076601571, dev);
+    return $Call.ByID(4148061031, dev);
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/gousb"
 
-	"github.com/tridroid/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp"
 )
 
 // Candidate is a USB device that is, or may be, an Android phone.

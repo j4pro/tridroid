@@ -138,7 +138,7 @@ void tdPromiseDone(long long promiseID, const char *err) {
     }
     NSError *e = nil;
     if (err != NULL) {
-        e = [NSError errorWithDomain:@"io.github.tridroid"
+        e = [NSError errorWithDomain:@"io.github.j4pro.tridroid"
                                 code:1
                             userInfo:@{NSLocalizedDescriptionKey : [NSString stringWithUTF8String:err]}];
     }

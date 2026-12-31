@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tridroid/tridroid/internal/transfer"
+	"github.com/j4pro/tridroid/internal/transfer"
 )
 
 // TransferService queues and controls transfers.

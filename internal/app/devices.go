@@ -1,8 +1,8 @@
 package app
 
 import (
-	"github.com/tridroid/tridroid/internal/device"
-	"github.com/tridroid/tridroid/internal/settings"
+	"github.com/j4pro/tridroid/internal/device"
+	"github.com/j4pro/tridroid/internal/settings"
 )
 
 // DeviceService lists phones.

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/device"
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/mtp/mtptest"
-	"github.com/tridroid/tridroid/internal/phonefs"
-	"github.com/tridroid/tridroid/internal/transfer"
+	"github.com/j4pro/tridroid/internal/device"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp/mtptest"
+	"github.com/j4pro/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/transfer"
 )
 
 const sid = 0x10001

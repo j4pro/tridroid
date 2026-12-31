@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/phonefs"
-	"github.com/tridroid/tridroid/internal/usbmtp"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/usbmtp"
 )
 
 // Enumerator finds candidates and opens transports (implemented by usbmtp.Enumerator).

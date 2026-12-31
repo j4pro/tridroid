@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/phonefs"
+	"github.com/j4pro/tridroid/internal/phonefs"
 )
 
 // Direction of a job.

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tridroid/tridroid/internal/mtp"
-	"github.com/tridroid/tridroid/internal/mtp/mtptest"
+	"github.com/j4pro/tridroid/internal/mtp"
+	"github.com/j4pro/tridroid/internal/mtp/mtptest"
 )
 
 // wrapped delegates to a fake phone but can hang reads or slip in a stale container.
