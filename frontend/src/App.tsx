@@ -19,9 +19,13 @@ import TopBar from "./components/TopBar";
 import { view } from "./stores/nav";
 import { activeDevice, readyDevice } from "./stores/devices";
 import { wire } from "./lib/wire";
+import { applyStartParams } from "./lib/deeplink";
 
 export default function App() {
-  onMount(() => wire());
+  onMount(() => {
+    applyStartParams(window.location.search);
+    wire();
+  });
   const needsPhone = () => (view() === "home" || view() === "browse" || view() === "category") && !readyDevice();
   const panel = () => view() !== "settings";
 

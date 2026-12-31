@@ -27,3 +27,6 @@ export function openCategory(storage: number, category: string) {
   setCategoryPage({ storage, category });
   setView("category");
 }
+
+const [transfersTab, setTransfersTab] = createSignal<"active" | "history">("active");
+export { transfersTab, setTransfersTab };

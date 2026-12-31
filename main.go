@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -107,7 +108,7 @@ func main() {
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
 		BackgroundColour: application.NewRGB(246, 245, 241),
-		URL:              "/",
+		URL:              startURL(),
 	})
 	system.window = window
 
@@ -159,4 +160,13 @@ func (l *lifecycle) ServiceShutdown() error {
 	l.mgr.Stop()
 	l.core.Close()
 	return l.enum.Close()
+}
+
+// startURL lets TRIDROID_START (e.g. "?view=transfers&tab=history") open a given screen, for demos,
+// screenshots and debugging. Only a query string is accepted.
+func startURL() string {
+	if q := os.Getenv("TRIDROID_START"); strings.HasPrefix(q, "?") {
+		return "/" + q
+	}
+	return "/"
 }

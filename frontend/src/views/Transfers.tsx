@@ -7,6 +7,7 @@ import HistoryList from "../components/HistoryList";
 import { transfers } from "../stores/transfers";
 import { api, errorMessage } from "../lib/api";
 import { refreshHistory } from "../lib/wire";
+import { transfersTab, setTransfersTab } from "../stores/nav";
 import { confirmDialog, toast } from "../stores/ui";
 import { formatSpeed, plural } from "../lib/format";
 import type { Snapshot } from "../stores/types";
@@ -25,7 +26,8 @@ function reveal(j: Snapshot) {
 }
 
 export default function Transfers() {
-  const [tab, setTab] = createSignal<"active" | "history">("active");
+  const tab = transfersTab;
+  const setTab = setTransfersTab;
   const [dragId, setDragId] = createSignal<string | null>(null);
   const [overIndex, setOverIndex] = createSignal(-1);
 
