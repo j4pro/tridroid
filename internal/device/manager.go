@@ -4,6 +4,7 @@ package device
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"sort"
 	"sync"
@@ -34,10 +35,12 @@ const (
 
 // User-facing messages.
 const (
-	MsgChargingOnly = "On your phone, set USB to “File transfer”"
+	MsgChargingOnly = "The phone is only charging. On the phone, tap the USB notification and choose “File transfer”."
 	MsgBusy         = "Another app is using the phone. Quit Android File Transfer, Image Capture or OpenMTP."
-	MsgLocked       = "Unlock your phone to continue"
-	MsgUSB2         = "Connected at USB 2.0 — a USB 3 cable or port can be up to 10× faster"
+	// A locked phone and one left on "Charging only" can look identical over MTP (no storage), so say both.
+	MsgLocked     = "Unlock your phone and make sure USB is set to “File transfer”"
+	MsgBusySystem = "macOS's camera service won't let go of the phone. Unplug it, plug it back in, then click Try again."
+	MsgUSB2       = "Connected at USB 2.0 — a USB 3 cable or port can be up to 10× faster"
 )
 
 // Device is what the UI sees.
@@ -190,7 +193,7 @@ func (m *Manager) update(ctx context.Context, c *conn) {
 		t, err := m.e.Open(cand)
 		if err != nil {
 			dev.State, dev.Storages = StateBusy, nil
-			dev.Message = MsgBusy
+			dev.Message = busyMessage(err)
 			if !errors.Is(err, usbmtp.ErrBusy) {
 				dev.State, dev.Message = StateError, "Couldn't connect: "+err.Error()
 			}
@@ -201,7 +204,7 @@ func (m *Manager) update(ctx context.Context, c *conn) {
 		s, err := mtp.OpenSession(ctx, t)
 		if err != nil {
 			_ = t.Close()
-			dev.State, dev.Message, dev.Storages = StateError, "Couldn't start a session: "+err.Error(), nil
+			dev.State, dev.Message, dev.Storages = StateError, "The phone didn't answer. Unlock it, set USB to “File transfer”, then click Try again.", nil
 			c.failedAt = time.Now()
 			m.set(c, dev, nil, nil)
 			return
@@ -285,11 +288,24 @@ func (m *Manager) ReportError(id string, err error) {
 }
 
 // Refresh forces a storage refresh for a device on the next poll.
+// busyMessage says who holds the phone when macOS tells us.
+func busyMessage(err error) string {
+	var be *usbmtp.BusyError
+	if errors.As(err, &be) && be.Holder != "" {
+		if usbmtp.IsSystemClaimer(be.Holder) {
+			return MsgBusySystem
+		}
+		return fmt.Sprintf("“%s” is using the phone. Quit it, then click Try again.", be.Holder)
+	}
+	return MsgBusy
+}
+
 func (m *Manager) Refresh(id string) {
 	m.mu.Lock()
 	for _, c := range m.conns {
 		if c.dev.ID == id {
 			c.lastRefresh = time.Time{}
+			c.failedAt = time.Time{} // "Try again": retry now, not after the back-off
 			if c.fs != nil {
 				c.fs.InvalidateAll()
 			}

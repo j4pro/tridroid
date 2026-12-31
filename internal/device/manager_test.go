@@ -18,6 +18,7 @@ type fakeEnum struct {
 	cands  []usbmtp.Candidate
 	phones map[string]*mtptest.Device
 	busy   bool
+	holder string
 }
 
 func (f *fakeEnum) Scan() ([]usbmtp.Candidate, error) {
@@ -30,7 +31,7 @@ func (f *fakeEnum) Open(c usbmtp.Candidate) (mtp.Transport, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.busy {
-		return nil, usbmtp.ErrBusy
+		return nil, &usbmtp.BusyError{Holder: f.holder, Err: errors.New("bad access")}
 	}
 	return f.phones[c.Key], nil
 }
@@ -231,5 +232,43 @@ func TestManager_NoCableTipWhenThePhoneItselfIsUSB2(t *testing.T) {
 	ds := m.Devices()
 	if ds[0].State != StateReady || ds[0].Message != "" {
 		t.Fatalf("devices %+v", ds)
+	}
+}
+
+func TestManager_BusyNamesTheAppHoldingThePhone(t *testing.T) {
+	e := &fakeEnum{busy: true, holder: "OpenMTP Helper"}
+	e.plug(cand("1:5", "usb2"), phone(mtptest.Options{}))
+	m := NewManager(e, time.Second, nil)
+	m.Poll(ctx)
+	ds := m.Devices()
+	if ds[0].State != StateBusy || !strings.Contains(ds[0].Message, "“OpenMTP Helper” is using the phone") {
+		t.Fatalf("devices %+v", ds)
+	}
+}
+
+func TestManager_BusyBySystemDaemonSuggestsReplugging(t *testing.T) {
+	e := &fakeEnum{busy: true, holder: "ptpcamerad"}
+	e.plug(cand("1:5", "usb2"), phone(mtptest.Options{}))
+	m := NewManager(e, time.Second, nil)
+	m.Poll(ctx)
+	if msg := m.Devices()[0].Message; !strings.Contains(strings.ToLower(msg), "unplug") {
+		t.Fatalf("message %q", msg)
+	}
+}
+
+// "Try again" must retry right away instead of waiting out the busy back-off.
+func TestManager_RefreshRetriesABusyPhoneImmediately(t *testing.T) {
+	e := &fakeEnum{busy: true}
+	e.plug(cand("1:5", "usb2"), phone(mtptest.Options{}))
+	m := NewManager(e, time.Second, nil)
+	m.retryAfter = time.Hour
+	m.Poll(ctx)
+	e.mu.Lock()
+	e.busy = false
+	e.mu.Unlock()
+	m.Refresh(m.Devices()[0].ID)
+	m.Poll(ctx)
+	if ds := m.Devices(); ds[0].State != StateReady {
+		t.Fatalf("after Try again %+v", ds)
 	}
 }

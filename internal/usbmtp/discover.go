@@ -3,6 +3,7 @@ package usbmtp
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -152,6 +153,29 @@ func describe(key string, dev *gousb.Device) *tracked {
 // ErrBusy means another process holds the phone's MTP interface.
 var ErrBusy = errors.New("usbmtp: phone is in use by another app")
 
+// BusyError is ErrBusy with the name of the process holding the phone, when macOS reports it.
+type BusyError struct {
+	Holder string
+	Err    error
+}
+
+func (e *BusyError) Error() string {
+	if e.Holder != "" {
+		return fmt.Sprintf("usbmtp: phone is in use by %s: %v", e.Holder, e.Err)
+	}
+	return fmt.Sprintf("%v: %v", ErrBusy, e.Err)
+}
+
+func (e *BusyError) Is(target error) bool { return target == ErrBusy }
+
+// isClaimConflict reports whether a claim failed because someone else holds the interface (as
+// opposed to the phone vanishing or another USB error). gousb formats libusb errors with %v, so
+// the libusb text is all there is to go on.
+func isClaimConflict(err error) bool {
+	msg := err.Error()
+	return strings.Contains(msg, "bad access") || strings.Contains(msg, "resource busy")
+}
+
 // Open claims the MTP interface of c and returns a transport.
 func (e *Enumerator) Open(c Candidate) (mtp.Transport, error) {
 	e.mu.Lock()
@@ -177,8 +201,10 @@ func (e *Enumerator) Open(c Candidate) (mtp.Transport, error) {
 		if err == nil {
 			return tr, nil
 		}
-		// gousb does not wrap libusb errors from claiming, so every failure is retried.
 		lastErr = err
+		if !isClaimConflict(err) {
+			return nil, err // not someone else holding it: retrying after releasing daemons won't help
+		}
 	}
-	return nil, fmt.Errorf("%w: %v", ErrBusy, lastErr)
+	return nil, &BusyError{Holder: ExclusiveOwner(t.c.Serial), Err: lastErr}
 }

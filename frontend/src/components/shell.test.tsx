@@ -26,3 +26,15 @@ describe("StorageGauge", () => {
     expect(screen.getByText("64.0 GB free")).toBeInTheDocument();
   });
 });
+
+describe("Connect view for a phone that isn't ready", () => {
+  it("shows the setup steps, including File transfer, alongside the phone's message", () => {
+    for (const state of ["locked", "charging-only", "error"]) {
+      const d = { id: "x", name: "CPH2701", state, message: "Something" } as unknown as Device;
+      const { unmount } = render(() => <Connect device={d} />);
+      expect(screen.getByText("Choose “File transfer”")).toBeInTheDocument();
+      expect(screen.getByText(/File transfer \/ Android Auto/)).toBeInTheDocument();
+      unmount();
+    }
+  });
+});
