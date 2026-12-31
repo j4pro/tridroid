@@ -1,9 +1,9 @@
-.PHONY: test test-go test-ui dev build bindings libusb release-local check-static icon
+.PHONY: test test-go test-ui dev build bindings libusb release-local check-static icon package version-test
 
-test: test-go test-ui
+test: test-go test-ui version-test
 
 test-go:
-	go test ./...
+	go test -race ./...
 
 test-ui:
 	cd frontend && npx vitest --run
@@ -40,3 +40,18 @@ icon:
 	bin/render-icon build/icon-src/tiles.svg build/appicon.png
 	cd build && wails3 generate icons -input appicon.png -macfilename darwin/icons.icns \
 		-windowsfilename windows/icon.ico -iconcomposerinput appicon.icon -macassetdir darwin
+
+VERSION ?= $(shell scripts/version.sh next 2>/dev/null || echo dev)
+DIST := dist/TriDroid-$(VERSION)-macos-$(ARCH)
+
+# Turn the built (and, in CI, signed) bin/TriDroid.app into a .dmg and a .zip for this Mac's chip.
+package:
+	@lipo -archs $(APP)/Contents/MacOS/TriDroid | grep -qx $(ARCH) || { echo "error: $(APP) is not built for $(ARCH)"; exit 1; }
+	mkdir -p dist
+	wails3 task darwin:create:dmg
+	mv bin/TriDroid.dmg $(DIST).dmg
+	ditto -c -k --keepParent $(APP) $(DIST).zip
+	@ls -la $(DIST).dmg $(DIST).zip
+
+version-test:
+	scripts/version_test.sh
