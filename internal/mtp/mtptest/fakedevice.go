@@ -171,6 +171,9 @@ func (d *Device) OpCount(op uint16) int { d.mu.Lock(); defer d.mu.Unlock(); retu
 // FailNext makes the next occurrence of op respond with code.
 func (d *Device) FailNext(op uint16, code uint16) { d.mu.Lock(); d.failNext[op] = code; d.mu.Unlock() }
 
+// LastSendInfoSize reports the CompressedSize field of the most recent SendObjectInfo.
+func (d *Device) LastSendInfoSize() uint64 { d.mu.Lock(); defer d.mu.Unlock(); return d.sendSize }
+
 // ObjectCount reports the number of objects on the device.
 func (d *Device) ObjectCount() int { d.mu.Lock(); defer d.mu.Unlock(); return len(d.objects) }
 
