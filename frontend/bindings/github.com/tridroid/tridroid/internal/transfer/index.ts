@@ -8,6 +8,7 @@ export {
 } from "./models.js";
 
 export type {
+    FileRecord,
     JobSpec,
     Snapshot
 } from "./models.js";

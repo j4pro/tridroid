@@ -28,6 +28,7 @@ func init() {
 	application.RegisterEvent[[]transfer.Snapshot](app.EventTransfersChanged)
 	application.RegisterEvent[app.FilesChanged](app.EventFilesChanged)
 	application.RegisterEvent[app.ScanResult](app.EventScanProgress)
+	application.RegisterEvent[string](app.EventHistoryChanged)
 }
 
 type wailsEmitter struct{}

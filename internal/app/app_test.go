@@ -235,3 +235,38 @@ func TestFilesService_PreviewFetchReadsInChunks(t *testing.T) {
 		t.Fatalf("partial reads = %d, want >= 4", n)
 	}
 }
+
+// History lists every file of a finished transfer, and the UI is told when history changes even if
+// the transfer finished too quickly to ever appear in the active list.
+func TestTransferService_HistoryListsEveryFileAndEmitsHistoryChanged(t *testing.T) {
+	c, d, rec := newCore(t)
+	dir := t.TempDir()
+	var srcs []string
+	for _, n := range []string{"a.mp3", "b.mp3", "c.mp3"} {
+		p := filepath.Join(dir, n)
+		os.WriteFile(p, []byte(n), 0o644)
+		srcs = append(srcs, p)
+	}
+	ts := &TransferService{c: c}
+	if _, err := ts.Upload(transfer.JobSpec{DeviceID: "SER", StorageID: sid, Sources: srcs, DestDir: "/Music"}); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) && len(rec.find(EventHistoryChanged)) == 0 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if len(rec.find(EventHistoryChanged)) == 0 {
+		t.Fatal("no history:changed event")
+	}
+	if !d.Exists(sid, "/Music/c.mp3") {
+		t.Fatal("not uploaded")
+	}
+	h := ts.History()
+	if len(h) != 1 || len(h[0].Files) != 3 {
+		t.Fatalf("history %+v", h)
+	}
+	f := h[0].Files[1]
+	if f.Name != "b.mp3" || f.Path != "/Music/b.mp3" || f.Size != 5 || f.State != transfer.Completed {
+		t.Fatalf("file %+v", f)
+	}
+}

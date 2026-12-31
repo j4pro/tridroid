@@ -400,7 +400,9 @@ func (e *Engine) finishLocked(j *runtimeJob, st State, reason string) {
 				break
 			}
 		}
-		e.history = append([]Snapshot{e.snapshotLocked(j, now)}, e.history...)
+		snap := e.snapshotLocked(j, now)
+		snap.Files = fileRecords(j.Items)
+		e.history = append([]Snapshot{snap}, e.history...)
 		if len(e.history) > maxHistory {
 			e.history = e.history[:maxHistory]
 		}
@@ -720,4 +722,22 @@ func partTag(id string) string {
 		return id[:8]
 	}
 	return id
+}
+
+func fileRecords(items []Item) []FileRecord {
+	var out []FileRecord
+	for _, it := range items {
+		if it.IsDir {
+			continue
+		}
+		if len(out) == maxHistoryFiles {
+			break
+		}
+		st := it.State
+		if st == "" {
+			st = Canceled
+		}
+		out = append(out, FileRecord{Name: path.Base(filepath.ToSlash(it.Dst)), Path: it.Dst, Size: it.Size, State: st, Skipped: it.Skipped})
+	}
+	return out
 }

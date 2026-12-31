@@ -96,7 +96,21 @@ type Snapshot struct {
 	SpeedBps   float64    `json:"speedBps"`
 	ETASeconds int64      `json:"etaSeconds"`
 	Current    string     `json:"current"`
+	// Files lists what a finished job moved; only History snapshots carry it.
+	Files []FileRecord `json:"files,omitempty"`
 }
+
+// FileRecord is one file of a finished transfer.
+type FileRecord struct {
+	Name    string `json:"name"`
+	Path    string `json:"path"` // where it ended up: a Mac path for downloads, a phone path for uploads
+	Size    int64  `json:"size"`
+	State   State  `json:"state"`
+	Skipped bool   `json:"skipped"`
+}
+
+// maxHistoryFiles caps the per-job file list kept in history.
+const maxHistoryFiles = 5000
 
 // Remote is the read side of a phone filesystem used for planning.
 type Remote interface {

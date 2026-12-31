@@ -67,3 +67,19 @@
 .dock-more { width: 100%; border: none; border-top: 1px solid var(--line); background: none; padding: 9px; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .dock-more:hover { color: var(--ink); background: var(--surface-2); }
 .toasts { bottom: 24px; }
+
+/* History */
+.hlist { display: flex; flex-direction: column; gap: 12px; }
+.hgroup { overflow: hidden; }
+.hgroup-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.hgroup-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.hgroup-text strong { font-size: 13.5px; }
+.hfiles { list-style: none; margin: 0; padding: 0 6px 6px; border-top: 1px solid var(--line); }
+.hfiles li { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 8px; min-height: 34px; }
+.hfiles li:hover { background: var(--surface-2); }
+.hfiles li.dim .hf-name { color: var(--muted); }
+.hfiles .entry-icon { width: 22px; height: 22px; border-radius: 6px; }
+.hf-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 520; }
+.hf-status { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hfiles .icon-btn { width: 26px; height: 26px; opacity: 0; }
+.hfiles li:hover .icon-btn, .hfiles .icon-btn:focus-visible { opacity: 1; }

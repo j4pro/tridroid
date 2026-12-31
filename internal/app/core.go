@@ -183,6 +183,7 @@ func (c *Core) OnDevicesChanged(ds []device.Device) {
 }
 
 func (c *Core) onFinished(s transfer.Snapshot) {
+	c.emit(EventHistoryChanged, s.ID)
 	if s.Spec.Direction == transfer.Upload {
 		c.emit(EventFilesChanged, FilesChanged{Dev: s.Spec.DeviceID, Storage: s.Spec.StorageID, Dir: s.Spec.DestDir})
 	}

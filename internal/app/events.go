@@ -8,6 +8,7 @@ const (
 	EventTransfersChanged = "transfers:changed"
 	EventFilesChanged     = "files:changed"
 	EventScanProgress     = "scan:progress"
+	EventHistoryChanged   = "history:changed"
 )
 
 // FilesChanged tells the UI to reload a folder.

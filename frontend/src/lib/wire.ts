@@ -16,6 +16,8 @@ export async function wire() {
     if ([...before].some((id) => !now.has(id))) refreshHistory();
   });
   on<ScanResult>(EV.scan, applyScan);
+  // Sent whenever a transfer finishes, even one too quick to ever show up as active.
+  on<string>(EV.history, () => refreshHistory());
   try {
     const [ds, jobs, st] = await Promise.all([api.devices.List(), api.transfers.Jobs(), api.settings.Get()]);
     setDevices(ds ?? []);

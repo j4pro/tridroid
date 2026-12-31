@@ -12,6 +12,7 @@ export const EV = {
   transfers: "transfers:changed",
   files: "files:changed",
   scan: "scan:progress",
+  history: "history:changed",
 } as const;
 
 /** Subscribes to a backend event; returns an unsubscribe function. */

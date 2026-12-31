@@ -12,7 +12,7 @@ dev:
 	wails3 dev -config ./build/config.yml
 
 bindings:
-	wails3 generate bindings -clean=true -ts
+	wails3 generate bindings -clean=true -ts -i
 
 build:
 	wails3 build

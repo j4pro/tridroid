@@ -36,6 +36,21 @@ export enum Direction {
 };
 
 /**
+ * FileRecord is one file of a finished transfer.
+ */
+export interface FileRecord {
+    "name": string;
+
+    /**
+     * where it ended up: a Mac path for downloads, a phone path for uploads
+     */
+    "path": string;
+    "size": number;
+    "state": State;
+    "skipped": boolean;
+}
+
+/**
  * JobSpec is what the UI asks for.
  */
 export interface JobSpec {
@@ -65,6 +80,11 @@ export interface Snapshot {
     "speedBps": number;
     "etaSeconds": number;
     "current": string;
+
+    /**
+     * Files lists what a finished job moved; only History snapshots carry it.
+     */
+    "files"?: FileRecord[] | null;
 }
 
 /**

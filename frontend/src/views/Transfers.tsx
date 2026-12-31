@@ -3,6 +3,7 @@ import { ArrowDownUp, History as HistoryIcon, Pause, Play, Trash2 } from "lucide
 import TopBar from "../components/TopBar";
 import JobRow from "../components/JobRow";
 import EmptyState from "../components/EmptyState";
+import HistoryList from "../components/HistoryList";
 import { transfers } from "../stores/transfers";
 import { api, errorMessage } from "../lib/api";
 import { refreshHistory } from "../lib/wire";
@@ -99,7 +100,7 @@ export default function Transfers() {
         </Show>
         <Show when={tab() === "history"}>
           <Show when={transfers.history().length > 0} fallback={<EmptyState icon={<HistoryIcon size={24} />} title="No history yet" body="Finished and canceled transfers are listed here." />}>
-            <For each={transfers.history()}>{(j) => <div class="job-slot"><JobRow job={j} {...handlers} /></div>}</For>
+            <HistoryList items={transfers.history()} />
           </Show>
         </Show>
       </div>

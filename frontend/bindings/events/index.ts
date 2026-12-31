@@ -19,6 +19,11 @@ export const DevicesChanged = "devices:changed";
 export const FilesChanged = "files:changed";
 
 /**
+ * Name of the custom event "history:changed".
+ */
+export const HistoryChanged = "history:changed";
+
+/**
  * Name of the custom event "scan:progress".
  */
 export const ScanProgress = "scan:progress";

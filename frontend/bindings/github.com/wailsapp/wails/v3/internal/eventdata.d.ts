@@ -20,6 +20,7 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "devices:changed": device$0.Device[] | null;
             "files:changed": app$0.FilesChanged;
+            "history:changed": string;
             "scan:progress": app$0.ScanResult;
             "transfers:changed": transfer$0.Snapshot[] | null;
         }
