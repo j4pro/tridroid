@@ -2,7 +2,11 @@
 
 test: test-go test-ui version-test
 
-test-go:
+# The Go binary embeds frontend/dist, so it must exist before vet/test on a fresh checkout.
+frontend/dist/index.html:
+	cd frontend && npm run build
+
+test-go: frontend/dist/index.html
 	go test -race ./...
 
 test-ui:

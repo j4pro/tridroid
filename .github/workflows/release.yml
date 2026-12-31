@@ -23,7 +23,7 @@ jobs:
     outputs:
       version: ${{ steps.next.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -56,7 +56,7 @@ jobs:
       matrix:
         include:
           - name: Apple silicon (arm64)
-            runner: macos-14
+            runner: macos-latest
             arch: arm64
           - name: Intel (x86_64)
             runner: macos-15-intel
@@ -67,13 +67,13 @@ jobs:
       HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
       HAS_NOTARY: ${{ secrets.AC_API_KEY != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -84,6 +84,9 @@ jobs:
           brew install pkg-config autoconf automake libtool libusb
           go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
           (cd frontend && npm ci)
+
+      - name: Build UI (embedded into the app)
+        run: cd frontend && npm run build
 
       - name: Stamp version ${{ env.VERSION }}
         run: scripts/version.sh set "$VERSION"

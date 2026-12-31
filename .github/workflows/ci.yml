@@ -21,20 +21,20 @@ jobs:
       matrix:
         include:
           - name: Apple silicon (arm64)
-            runner: macos-14
+            runner: macos-latest
             arch: arm64
           - name: Intel (x86_64)
             runner: macos-15-intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -45,6 +45,9 @@ jobs:
           brew install pkg-config autoconf automake libtool libusb
           go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
           (cd frontend && npm ci)
+
+      - name: Build UI (embedded into the app)
+        run: cd frontend && npm run build
 
       - name: Vet
         run: go vet ./...

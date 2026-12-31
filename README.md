@@ -244,7 +244,7 @@ TRIDROID_START='?view=category&cat=audio&storage=65537' ./bin/TriDroid.app/Conte
 Releases are automatic ([`release.yml`](.github/workflows/release.yml)). On every push to `main`:
 
 1. the [Conventional Commits](https://www.conventionalcommits.org) since the last `v*` tag pick the next [semantic version](https://semver.org): `fix:`/`perf:` → patch, `feat:` → minor, `feat!:` / `BREAKING CHANGE` → major. Pushes with only `docs:`, `chore:`, `ci:`… release nothing; the very first release is the version in `build/config.yml` (`1.0.0`);
-2. TriDroid is built **natively on both kinds of Mac** — Apple silicon (`macos-14`, for M1 and later) and Intel (`macos-15-intel`) — with the version stamped in, the tests run, and libusb compiled from a checksum-pinned source and linked statically;
+2. TriDroid is built **natively on both kinds of Mac** — Apple silicon (`macos-latest`, for M1 and later) and Intel (`macos-15-intel`) — with the version stamped in, the tests run, and libusb compiled from a checksum-pinned source and linked statically;
 3. if the `MACOS_CERT_P12` / `MACOS_CERT_PASSWORD` secrets exist the app is signed with a Developer ID, and with `AC_API_KEY`, `AC_API_KEY_ID` and `AC_API_ISSUER` it is notarised and stapled — those secrets only ever reach the signing steps;
 4. a GitHub release `vX.Y.Z` is published with grouped notes, a **`.dmg` and a `.zip` for each chip** and `SHA256SUMS.txt`.
 
