@@ -43,3 +43,27 @@
 .toggle span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
 .toggle.on { background: var(--accent-strong); }
 .toggle.on span { transform: translateX(16px); }
+
+/* Floating transfer panel */
+.dock { position: fixed; right: 18px; bottom: 18px; z-index: 40; width: 340px; max-width: calc(100vw - 36px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); overflow: hidden; animation: dock-in .18s ease; }
+@keyframes dock-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 10px 14px; border-bottom: 1px solid var(--line); }
+.dock.collapsed .dock-head { border-bottom: none; padding-bottom: 6px; }
+.dock-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dock-title strong { font-size: 13px; }
+.dock-ok { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.dock-actions { display: flex; align-items: center; gap: 2px; }
+.dock-actions .icon-btn { width: 26px; height: 26px; }
+.dock-summary { padding: 0 14px 12px; }
+.dock-list { list-style: none; margin: 0; padding: 6px; max-height: 320px; overflow-y: auto; }
+.dock-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; }
+.dock-row:hover { background: var(--surface-2); }
+.dock-row .icon-btn { width: 24px; height: 24px; flex: none; }
+.dock-icon { width: 26px; height: 26px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); }
+.dock-icon.up { background: var(--violet-soft); color: var(--violet); }
+.dock-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.dock-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dock-name { font-weight: 600; font-size: 12.5px; }
+.dock-more { width: 100%; border: none; border-top: 1px solid var(--line); background: none; padding: 9px; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.dock-more:hover { color: var(--ink); background: var(--surface-2); }
+.toasts { bottom: 24px; }

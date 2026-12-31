@@ -8,6 +8,7 @@ import "./styles/views.css";
 import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import Overlays from "./components/Overlays";
+import TransferDock from "./components/TransferDock";
 import Connect from "./views/Connect";
 import Home from "./views/Home";
 import Browser from "./views/Browser";
@@ -39,6 +40,7 @@ export default function App() {
         </Switch>
       </main>
       {panel() && <RightPanel />}
+      <TransferDock />
       <Overlays />
     </div>
   );
