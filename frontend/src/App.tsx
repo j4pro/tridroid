@@ -2,6 +2,7 @@ import { Match, Switch, onMount } from "solid-js";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
+import "./styles/home.css";
 import Sidebar from "./components/Sidebar";
 import RightPanel from "./components/RightPanel";
 import Overlays from "./components/Overlays";
