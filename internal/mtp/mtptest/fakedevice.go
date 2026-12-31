@@ -33,6 +33,8 @@ type Options struct {
 	Model            string
 	Serial           string
 	PacketSize       int // default 512
+	// PropListIncludesSelf mimics phones whose depth-1 GetObjectPropList reply also lists the folder itself.
+	PropListIncludesSelf bool
 }
 
 type object struct {
@@ -651,6 +653,9 @@ func (d *Device) execute(cmd *command, payload []byte) {
 			}
 		case depth == 1 && d.objects[h] != nil:
 			objs = d.children(d.objects[h].storage, h)
+			if d.opts.PropListIncludesSelf {
+				objs = append([]*object{d.objects[h]}, objs...)
+			}
 		default:
 			d.respond(cmd, 0xA808) // SpecificationByDepthUnsupported
 			return

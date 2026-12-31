@@ -192,6 +192,8 @@ func (f *FS) childrenPropList(ctx context.Context, storage, parent uint32, dir s
 		size     uint64
 		modified time.Time
 		storage  uint32
+		parent   uint32
+		hasPar   bool
 	}
 	var order []uint32
 	m := map[uint32]*acc{}
@@ -222,12 +224,17 @@ func (f *FS) childrenPropList(ctx context.Context, storage, parent uint32, dir s
 			if v, ok := p.Value.(uint32); ok {
 				a.storage = v
 			}
+		case mtp.PropParentObject:
+			if v, ok := p.Value.(uint32); ok {
+				a.parent, a.hasPar = v, true
+			}
 		}
 	}
 	es := make([]Entry, 0, len(order))
 	for _, h := range order {
 		a := m[h]
-		if a.name == "" || a.storage != storage {
+		// Some phones echo the folder itself (or stray objects) in a depth-1 reply; keep only true children.
+		if a.name == "" || a.storage != storage || h == parent || (a.hasPar && a.parent != parent) {
 			continue
 		}
 		es = append(es, f.entry(h, storage, parent, dir, a.name, a.isDir, a.size, a.modified))

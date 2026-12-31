@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/tridroid/tridroid/internal/mtp"
 	"github.com/tridroid/tridroid/internal/mtp/mtptest"
@@ -216,5 +217,34 @@ func TestStorages_LockedReturnsErrLocked(t *testing.T) {
 	f, _ := setup(t, mtptest.Options{Locked: true})
 	if _, err := f.Storages(ctx); !errors.Is(err, ErrLocked) {
 		t.Fatalf("err %v", err)
+	}
+}
+
+// Some phones echo the folder itself in a depth-1 prop list; it must not appear as its own child,
+// or a walk descends into the same folder forever.
+func TestList_IgnoresFolderEchoedInItsOwnPropList(t *testing.T) {
+	f, d := setup(t, mtptest.Options{SupportsPropList: true, PropListIncludesSelf: true})
+	d.AddFile(sid, "/Documents/a.pdf", []byte("pdf"))
+	d.AddDir(sid, "/Documents/Inner")
+	es, err := f.List(ctx, sid, "/Documents")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := names(es); !reflect.DeepEqual(got, []string{"Inner", "a.pdf"}) {
+		t.Fatalf("got %v", got)
+	}
+	wctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	files := 0
+	if err := f.Walk(wctx, sid, "/", func(e Entry) error {
+		if !e.IsDir {
+			files++
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("walk: %v", err)
+	}
+	if files != 1 {
+		t.Fatalf("walk counted %d files, want 1", files)
 	}
 }
