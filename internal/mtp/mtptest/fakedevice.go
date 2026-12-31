@@ -64,6 +64,7 @@ type Device struct {
 	open      bool
 	unplugged bool
 	locked    bool
+	unplugOp  uint16 // unplug as soon as this op's data phase starts
 
 	// host → device data phase in progress
 	pendingCmd  *command
@@ -172,6 +173,9 @@ func (d *Device) Unplug() { d.mu.Lock(); d.unplugged = true; d.mu.Unlock() }
 func (d *Device) OpCount(op uint16) int { d.mu.Lock(); defer d.mu.Unlock(); return d.counts[op] }
 
 // FailNext makes the next occurrence of op respond with code.
+// UnplugDuring makes the cable "fall out" when the next data phase of op begins.
+func (d *Device) UnplugDuring(op uint16) { d.mu.Lock(); d.unplugOp = op; d.mu.Unlock() }
+
 func (d *Device) FailNext(op uint16, code uint16) { d.mu.Lock(); d.failNext[op] = code; d.mu.Unlock() }
 
 // LastSendInfoSize reports the CompressedSize field of the most recent SendObjectInfo.
@@ -249,6 +253,14 @@ func (d *Device) Write(_ context.Context, p []byte) error {
 	if d.pendingCmd != nil {
 		if len(p) == 0 {
 			return nil // ZLP
+		}
+		if d.unplugOp != 0 && uint16(d.pendingCmd.op) == d.unplugOp {
+			// Like Android, an object whose data never arrived is discarded.
+			if d.pendingCmd.op == mtp.OpSendObject {
+				delete(d.objects, d.sendTarget)
+			}
+			d.unplugged, d.unplugOp, d.pendingCmd = true, 0, nil
+			return ErrUnplugged
 		}
 		d.pendingData = append(d.pendingData, p...)
 		d.maybeFinishDataOut()

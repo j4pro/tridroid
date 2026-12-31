@@ -31,7 +31,7 @@ type Device interface {
 
 // downloadStep moves up to budget bytes of item it from the phone. fresh reports whether the item's
 // remote handle was already validated in the current connection.
-func downloadStep(ctx context.Context, dev Device, spec JobSpec, it *Item, budget int64, fresh bool) (bool, error) {
+func downloadStep(ctx context.Context, dev Device, spec JobSpec, it *Item, budget int64, fresh bool, tag string) (bool, error) {
 	if it.IsDir {
 		return true, os.MkdirAll(it.Dst, 0o755)
 	}
@@ -48,9 +48,15 @@ func downloadStep(ctx context.Context, dev Device, spec JobSpec, it *Item, budge
 		}
 		it.Handle, it.Size, it.Modified = st.Handle, st.Size, st.Modified
 	}
-	part := it.Dst + partSuffix
+	part := localPart(it.Dst, tag)
 	if err := os.MkdirAll(filepath.Dir(it.Dst), 0o755); err != nil {
 		return false, err
+	}
+	// Never extend a missing or short part file with zeros: resume from what is really on disk.
+	if st, err := os.Stat(part); err != nil {
+		it.Done = 0
+	} else if st.Size() < it.Done {
+		it.Done = st.Size()
 	}
 	f, err := os.OpenFile(part, os.O_CREATE|os.O_RDWR, 0o644)
 	if err != nil {
@@ -144,7 +150,7 @@ func uploadStep(ctx context.Context, dev Device, spec JobSpec, it *Item, budget,
 	}
 	edit := s.Supports(mtp.OpBeginEditObject) && s.Supports(mtp.OpSendPartialObject) && s.Supports(mtp.OpEndEditObject)
 	if it.Size <= chunkSize || !edit {
-		return uploadWhole(ctx, dev, spec, it, parent, f)
+		return uploadWhole(ctx, dev, spec, it, parent, f, fresh)
 	}
 
 	tmpName := path.Base(it.Dst) + partSuffix
@@ -212,7 +218,7 @@ func uploadStep(ctx context.Context, dev Device, spec JobSpec, it *Item, budget,
 	}
 	final := path.Base(it.Dst)
 	if existing, err := dev.Stat(ctx, spec.StorageID, it.Dst); err == nil && existing.Handle != it.Handle {
-		if spec.Conflict == Replace {
+		if spec.Conflict == Replace && !existing.IsDir {
 			if err := s.Delete(ctx, existing.Handle); err != nil {
 				return false, err
 			}
@@ -233,11 +239,15 @@ func uploadStep(ctx context.Context, dev Device, spec JobSpec, it *Item, budget,
 	return true, nil
 }
 
-func uploadWhole(ctx context.Context, dev Device, spec JobSpec, it *Item, parent phonefs.Entry, f *os.File) (bool, error) {
+func uploadWhole(ctx context.Context, dev Device, spec JobSpec, it *Item, parent phonefs.Entry, f *os.File, fresh bool) (bool, error) {
 	s := dev.Session()
 	dir := path.Dir(it.Dst)
 	if it.Handle != 0 { // an earlier interrupted attempt
-		_ = s.Delete(ctx, it.Handle)
+		// Only a handle from this connection is ours to delete; after a reconnect the number may
+		// belong to another object (and Android has already discarded the incomplete one).
+		if fresh {
+			_ = s.Delete(ctx, it.Handle)
+		}
 		it.Handle, it.Done = 0, 0
 	}
 	name := path.Base(it.Dst)
@@ -277,20 +287,38 @@ func uploadWhole(ctx context.Context, dev Device, spec JobSpec, it *Item, parent
 	return true, nil
 }
 
-// cleanupItem removes the partial result of an unfinished item after a cancel.
-func cleanupItem(ctx context.Context, dev Device, spec JobSpec, it Item) {
+// cleanupItem removes the partial result of an unfinished item after a cancel. fresh reports whether
+// it.Handle was obtained in the current connection; otherwise the temp file is found by name.
+func cleanupItem(ctx context.Context, dev Device, spec JobSpec, it Item, fresh bool, tag string) {
 	if it.IsDir || it.State == Completed {
 		return
 	}
 	if spec.Direction == Download {
-		_ = os.Remove(it.Dst + partSuffix)
+		_ = os.Remove(localPart(it.Dst, tag))
 		return
 	}
 	if dev == nil || it.Handle == 0 {
 		return
 	}
-	_ = dev.Session().Delete(ctx, it.Handle)
+	h := it.Handle
+	if !fresh {
+		e, err := dev.Stat(ctx, spec.StorageID, it.Dst+partSuffix)
+		if err != nil || e.IsDir {
+			return // nothing of ours left (whole-file uploads are discarded by the phone)
+		}
+		h = e.Handle
+	}
+	_ = dev.Session().Delete(ctx, h)
 	dev.Invalidate(spec.StorageID, path.Dir(it.Dst))
+}
+
+// localPart is the in-progress file for a download. The job tag keeps two jobs that target the same
+// name from sharing (and corrupting) one part file.
+func localPart(dst, tag string) string {
+	if tag == "" {
+		return dst + partSuffix
+	}
+	return dst + "." + tag + partSuffix
 }
 
 func describe(err error) string {

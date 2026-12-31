@@ -256,13 +256,14 @@ func (e *Engine) step(j *runtimeJob) {
 		cleanup := j.cleanupPending
 		j.cleanupPending = false
 		var it Item
+		var fresh bool
 		if cleanup && j.Cursor < len(j.Items) {
-			it = j.Items[j.Cursor]
+			it, fresh = j.Items[j.Cursor], j.fresh[j.Cursor]
 		}
 		spec := j.Spec
 		e.mu.Unlock()
 		if cleanup {
-			cleanupItem(context.Background(), dev, spec, it)
+			cleanupItem(context.Background(), dev, spec, it, fresh, partTag(j.ID))
 		}
 		e.flushFinished()
 	}()
@@ -306,7 +307,7 @@ func (e *Engine) step(j *runtimeJob) {
 		var done bool
 		var err error
 		if spec.Direction == Download {
-			done, err = downloadStep(e.ctx, dev, spec, &it, budget, fresh)
+			done, err = downloadStep(e.ctx, dev, spec, &it, budget, fresh, partTag(j.ID))
 		} else {
 			done, err = uploadStep(e.ctx, dev, spec, &it, budget, chunkSize, fresh)
 		}
@@ -373,7 +374,12 @@ func (e *Engine) handleErr(j *runtimeJob, err error) {
 func (e *Engine) pauseDevice(dev string) {
 	e.mu.Lock()
 	for _, j := range e.jobs {
-		if j.Spec.DeviceID == dev && (j.State == Running || j.State == Queued) {
+		if j.Spec.DeviceID != dev {
+			continue
+		}
+		// Handles from this connection mean nothing after a reconnect, whatever state the job is in.
+		j.fresh = map[int]bool{}
+		if j.State == Running || j.State == Queued {
 			j.State, j.Reason = Paused, ReasonDisconnected
 			j.rate.Reset()
 		}
@@ -532,8 +538,9 @@ func (e *Engine) Cancel(id string) error {
 	}
 	var it Item
 	hasItem := j.Cursor < len(j.Items)
+	fresh := false
 	if hasItem {
-		it = j.Items[j.Cursor]
+		it, fresh = j.Items[j.Cursor], j.fresh[j.Cursor]
 	}
 	stepping := j.stepping
 	if stepping {
@@ -545,7 +552,7 @@ func (e *Engine) Cancel(id string) error {
 	e.flushFinished()
 	if !stepping && hasItem {
 		dev, _ := e.lookup(spec.DeviceID)
-		go cleanupItem(context.Background(), dev, spec, it)
+		go cleanupItem(context.Background(), dev, spec, it, fresh, partTag(id))
 	}
 	return nil
 }
@@ -705,4 +712,12 @@ func (e *Engine) Close() error {
 	e.cancel()
 	e.wg.Wait()
 	return e.save()
+}
+
+// partTag shortens a job ID for use in part-file names.
+func partTag(id string) string {
+	if len(id) > 8 {
+		return id[:8]
+	}
+	return id
 }
