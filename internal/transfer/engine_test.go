@@ -521,3 +521,37 @@ func TestEngine_Emits(t *testing.T) {
 	}
 	t.Fatal("expected at least two emissions (queued, completed)")
 }
+
+func TestEngine_Configure(t *testing.T) {
+	fs, d := newPhone(t, mtptest.Options{})
+	d.AddFile(sid, "/a.bin", pattern(chunk*4))
+	var mu sync.Mutex
+	steps := 0
+	h := newHarness(t, fs, Options{AfterStep: func(string) { mu.Lock(); steps++; mu.Unlock() }})
+	h.e.Configure(chunk*4, 5)
+	h.waitState(h.enqueue(JobSpec{Direction: Download, Sources: []string{"/a.bin"}, DestDir: t.TempDir()}), Completed)
+	mu.Lock()
+	defer mu.Unlock()
+	if steps != 1 {
+		t.Fatalf("steps %d, want 1 with a 4-chunk step size", steps)
+	}
+}
+
+func TestEngine_OnFinishedFiresForCancel(t *testing.T) {
+	fs, d := newPhone(t, mtptest.Options{})
+	d.AddFile(sid, "/a", pattern(10))
+	h := newHarness(t, fs, Options{})
+	h.e.PauseAll()
+	id := h.enqueue(JobSpec{Direction: Download, Sources: []string{"/a"}, DestDir: t.TempDir()})
+	got := make(chan Snapshot, 1)
+	h.e.OnFinished(func(s Snapshot) { got <- s })
+	h.e.Cancel(id)
+	select {
+	case s := <-got:
+		if s.State != Canceled {
+			t.Fatalf("state %s", s.State)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no callback for cancel")
+	}
+}

@@ -225,7 +225,7 @@ func (e *Engine) pick(w *worker) *runtimeJob {
 		if j.Spec.DeviceID != w.id || (j.State != Queued && j.State != Running) {
 			continue
 		}
-		if len(window) < e.opts.MaxActive {
+		if len(window) < max(1, e.opts.MaxActive) {
 			window = append(window, j)
 		} else if j.State == Running {
 			j.State = Queued // fell out of the active window after a reorder
@@ -271,6 +271,9 @@ func (e *Engine) step(j *runtimeJob) {
 		e.pauseDevice(j.Spec.DeviceID)
 		return
 	}
+	e.mu.Lock()
+	chunkSize := e.opts.ChunkSize
+	e.mu.Unlock()
 	var moved int64
 	for count := 0; ; count++ {
 		e.mu.Lock()
@@ -295,7 +298,7 @@ func (e *Engine) step(j *runtimeJob) {
 			e.mu.Unlock()
 			continue
 		}
-		budget := e.opts.ChunkSize - moved
+		budget := chunkSize - moved
 		if moved > 0 && (count >= 256 || (!it.IsDir && it.Size-it.Done > budget)) {
 			return // the next file starts a fresh step
 		}
@@ -305,7 +308,7 @@ func (e *Engine) step(j *runtimeJob) {
 		if spec.Direction == Download {
 			done, err = downloadStep(e.ctx, dev, spec, &it, budget, fresh)
 		} else {
-			done, err = uploadStep(e.ctx, dev, spec, &it, budget, e.opts.ChunkSize, fresh)
+			done, err = uploadStep(e.ctx, dev, spec, &it, budget, chunkSize, fresh)
 		}
 		delta := it.Done - before.Done
 		now := e.opts.Now()
@@ -329,6 +332,11 @@ func (e *Engine) step(j *runtimeJob) {
 		}
 		j.Items[idx] = it
 		e.emitDirty, e.saveDirty = true, true
+		if err == nil && j.State == Running && j.Cursor >= len(j.Items) {
+			e.finishLocked(j, Completed, "")
+			e.mu.Unlock()
+			return
+		}
 		e.mu.Unlock()
 		if err != nil {
 			e.handleErr(j, err)
@@ -337,7 +345,7 @@ func (e *Engine) step(j *runtimeJob) {
 		if delta > 0 {
 			moved += delta
 		}
-		if !done || moved >= e.opts.ChunkSize {
+		if !done || moved >= chunkSize {
 			return
 		}
 	}
@@ -391,9 +399,7 @@ func (e *Engine) finishLocked(j *runtimeJob, st State, reason string) {
 			e.history = e.history[:maxHistory]
 		}
 	}
-	if st == Completed || st == Failed {
-		e.finishedQ = append(e.finishedQ, e.snapshotLocked(j, now))
-	}
+	e.finishedQ = append(e.finishedQ, e.snapshotLocked(j, now))
 	e.changedLocked()
 }
 
@@ -451,7 +457,7 @@ func (e *Engine) ClearHistory() error {
 	return nil
 }
 
-// OnFinished registers a callback for completed and failed jobs.
+// OnFinished registers a callback for jobs that completed, failed or were canceled.
 func (e *Engine) OnFinished(fn func(Snapshot)) {
 	e.mu.Lock()
 	e.onFinished = append(e.onFinished, fn)
@@ -536,6 +542,7 @@ func (e *Engine) Cancel(id string) error {
 	spec := j.Spec
 	e.finishLocked(j, Canceled, "")
 	e.mu.Unlock()
+	e.flushFinished()
 	if !stepping && hasItem {
 		dev, _ := e.lookup(spec.DeviceID)
 		go cleanupItem(context.Background(), dev, spec, it)
@@ -562,6 +569,18 @@ func (e *Engine) MoveTo(id string, index int) error {
 	e.jobs = append(e.jobs[:index], append([]*runtimeJob{j}, e.jobs[index:]...)...)
 	e.changedLocked()
 	return nil
+}
+
+// Configure changes the chunk size and the number of interleaved jobs per device.
+func (e *Engine) Configure(chunkSize int64, maxActive int) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if chunkSize > 0 {
+		e.opts.ChunkSize = chunkSize
+	}
+	if maxActive > 0 {
+		e.opts.MaxActive = maxActive
+	}
 }
 
 // PauseAll pauses every job; jobs enqueued afterwards start paused until ResumeAll.
